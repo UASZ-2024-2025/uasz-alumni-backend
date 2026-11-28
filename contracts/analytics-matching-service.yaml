@@ -6,7 +6,7 @@ info:
     et offres d'emploi/stage, ainsi que de la génération des métriques statistiques pour le tableau de bord de l'administrateur.
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.0.0
+  version: 1.20.0
 servers:
   - url: https://api.alumni-uasz.sn/analytics-matching-service/v1
     description: Serveur de production
@@ -155,6 +155,9 @@ paths:
       tags:
         - AnalyticsReports
       summary: Analyse comparative entre compétences demandées par le marché et compétences des diplômés
+      description: |
+        Génère le rapport d'écart de compétences (Skills Gap Analysis) entre les offres publiées et les profils
+        des étudiants/Alumni. Accessible aux rôles `ADMINISTRATEUR` et `ENSEIGNANT`.
       operationId: getSkillsGapReport
       responses:
         "200":
@@ -349,7 +352,7 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
     Forbidden:
-      description: Accès refusé (action réservée à l'Administrateur)
+      description: Accès refusé (rôle insuffisant)
       content:
         application/json:
           schema:
