@@ -1,4 +1,3 @@
-
 package com.uasz.alumni.joboffer.repository;
 
 import com.uasz.alumni.joboffer.model.JobApplication;
