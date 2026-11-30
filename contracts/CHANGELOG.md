@@ -1,6 +1,6 @@
 # Journal des modifications des contrats OpenAPI
 
-## 1.23.0 (synthèse d'accueil enseignant, ALUM-264)
+## 1.27.0 (synthèse d'accueil enseignant, ALUM-264)
 
 Évolution compatible : aucune opération ni aucun champ retiré ; une opération et un schéma sont ajoutés.
 
@@ -10,9 +10,9 @@
 - **Ajout** du schéma `TeacherHomeSummary` : `promotions` (schéma `Promotion`), `openOffers`,
   `unreadNotifications`, `unreadMessages`. Compteurs calculés à chaque appel ; service injoignable : 0.
 - **Précision** : `openOffers` vaut 0 tant que job-offer-service n'est pas branché.
-- `info.version` passe de 1.19.0 à **1.23.0**.
+- `info.version` passe de 1.19.0 à **1.27.0**.
 
-SPI `alumni-student-company-service-spi` publié en **1.23.0** (pom parent `alumni-spis` 1.23.0).
+SPI `alumni-student-company-service-spi` publié en **1.27.0** (pom parent `alumni-spis` 1.27.0).
 
 ## 1.19.0 (recommandation d'un étudiant par un Alumni, ALUM-119)
 
