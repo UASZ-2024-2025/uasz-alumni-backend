@@ -15,13 +15,15 @@ concurrency:
 
 jobs:
   sonar:
-    # Actif seulement si un serveur SonarQube accessible depuis GitHub est configuré
-    # (variable de dépôt SONAR_HOST_URL + secret SONAR_TOKEN).
+    name: Qualité (SonarCloud)
+    # Actif dès que le serveur est configuré : variables de dépôt SONAR_HOST_URL (https://sonarcloud.io)
+    # et SONAR_ORGANIZATION, secret SONAR_TOKEN. Voir sonar/README.md.
     if: ${{ vars.SONAR_HOST_URL != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          # Historique complet : SonarCloud en a besoin pour repérer le nouveau code et les auteurs
           fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
@@ -29,8 +31,12 @@ jobs:
           java-version: "21"
           cache: maven
           cache-dependency-path: "*/pom.xml"
-      - name: Analyse SonarQube (5 services)
+      - name: Analyse des 5 services
         env:
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          # Le job échoue si la quality gate d'un service échoue
+          SONAR_QUALITYGATE_WAIT: "true"
+          # Sur une PR, le scanner lit lui-même le numéro et les branches dans l'environnement GitHub Actions
         run: ./sonar/sonar.sh scan all
