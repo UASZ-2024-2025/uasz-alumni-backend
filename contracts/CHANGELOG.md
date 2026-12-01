@@ -1,6 +1,6 @@
 # Journal des modifications des contrats OpenAPI
 
-## 1.20.0 (rapport du taux d'insertion professionnelle, ALUM-183)
+## 1.26.0 (rapport du taux d'insertion professionnelle, ALUM-183)
 
 Évolution compatible : une opération interne et des réponses sont ajoutées ; aucune opération ni aucun champ retiré.
 
@@ -19,11 +19,12 @@
   service (ADR-0010).
 
 ### Version
-- `info.version` passe de 1.0.0 à **1.20.0** (analytics) et de 1.19.0 à **1.20.0** (alumni-student-company-service).
+- `info.version` passe de 1.0.0 à **1.26.0** (analytics) et de 1.19.0 à **1.26.0** (alumni-student-company-service)
+  (1.20.0 à 1.25.0 sont déjà réservées par d'autres évolutions).
 
-SPI `analytics-matching-service-spi` et `alumni-student-company-service-spi` publiés en **1.20.0** (pom parent
-`alumni-spis` 1.20.0) ; analytics-matching-service et alumni-student-company-service passent à `alumni.spi.version`
-1.20.0. job-offer-service et user-service, clients d'anciennes opérations, restent sur leur SPI.
+SPI `analytics-matching-service-spi` et `alumni-student-company-service-spi` publiés en **1.26.0** (pom parent
+`alumni-spis` 1.26.0) ; analytics-matching-service et alumni-student-company-service passent à `alumni.spi.version`
+1.26.0. job-offer-service et user-service, clients d'anciennes opérations, restent sur leur SPI.
 
 ## 1.19.0 (recommandation d'un étudiant par un Alumni, ALUM-119)
 

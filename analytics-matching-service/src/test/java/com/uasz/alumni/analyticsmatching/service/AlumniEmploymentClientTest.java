@@ -38,9 +38,9 @@ class AlumniEmploymentClientTest {
               "experienceStartDates":["2024-09-15","2025-01-01"]}]""";
 
     private HttpServer server;
+    /** Statuts à renvoyer, dans l'ordre ; une fois la file vide, le faux service répond 200. */
     private final ConcurrentLinkedQueue<Integer> replies = new ConcurrentLinkedQueue<>();
     private final List<String[]> received = new CopyOnWriteArrayList<>(); // {chemin, requête brute, Authorization}
-    private volatile int last = 200;
 
     @Configuration
     @EnableResilientMethods
@@ -54,8 +54,7 @@ class AlumniEmploymentClientTest {
             received.add(new String[] {exchange.getRequestURI().getPath(), exchange.getRequestURI().getRawQuery(),
                     exchange.getRequestHeaders().getFirst("Authorization")});
             Integer next = replies.poll();
-            int status = next == null ? last : next;
-            last = status;
+            int status = next == null ? 200 : next;
             String json = status == 200 ? BODY : "{\"code\":\"X\",\"message\":\"x\"}";
             byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");

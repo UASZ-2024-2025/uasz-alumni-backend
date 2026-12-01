@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -37,14 +38,20 @@ public class AlumniEmploymentService {
 
     @Transactional(readOnly = true)
     public List<AlumniEmploymentRecord> list(Integer graduationYear, String specialty) {
-        List<Alumni> graduates = alumni.findAll(AlumniSpecifications.graduates(graduationYear, specialty));
+        String wanted = normalize(specialty);
+        List<Alumni> graduates = alumni.findAll(AlumniSpecifications.graduates(graduationYear)).stream()
+                .filter(a -> {
+                    String s = normalize(a.getSpecialty());
+                    return !s.isEmpty() && (wanted.isEmpty() || s.equals(wanted));
+                })
+                .toList();
         if (graduates.isEmpty()) {
             return List.of();
         }
         Map<UUID, List<Experience>> byAlumni = experiencesByAlumni(graduates);
         return graduates.stream()
                 .sorted(Comparator.comparing(Alumni::getGraduationYear, Comparator.<Integer>reverseOrder())
-                        .thenComparing(a -> a.getSpecialty().strip(), String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(a -> clean(a.getSpecialty()), String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(Alumni::getId))
                 .map(a -> toRecord(a, byAlumni.getOrDefault(a.getId(), List.of())))
                 .toList();
@@ -66,8 +73,18 @@ public class AlumniEmploymentService {
         List<LocalDate> startDates = experiences.stream().map(Experience::getStartDate).sorted().toList();
         return new AlumniEmploymentRecord()
                 .graduationYear(a.getGraduationYear())
-                .specialty(a.getSpecialty().strip())
+                .specialty(clean(a.getSpecialty()))
                 .employed(experiences.stream().anyMatch(Experience::isCurrent))
                 .experienceStartDates(startDates);
+    }
+
+    /** Bords retirés et espaces multiples réduits : même règle que le regroupement d'analytics-matching-service. */
+    private static String clean(String raw) {
+        return raw == null ? "" : raw.strip().replaceAll("\\s+", " ");
+    }
+
+    /** {@link #clean} sans tenir compte de la casse : sert à comparer une spécialité à un filtre. */
+    private static String normalize(String raw) {
+        return clean(raw).toLowerCase(Locale.ROOT);
     }
 }

@@ -93,6 +93,17 @@ class AlumniEmploymentServiceTest {
         assertThat(service.list(1999, null)).isEmpty();
     }
 
+    @Test
+    void leFiltreDeSpecialiteReduitLesEspacesMultiplesCommeLeRegroupement() {
+        diplome("Binta", 2024, "Génie   Logiciel"); // espaces multiples dans la base
+
+        assertThat(service.list(2024, "Génie Logiciel")).hasSize(5);
+        assertThat(service.list(2024, "  génie    logiciel ")).hasSize(5);
+        assertThat(service.list(2024, "Génie Logiciel"))
+                .extracting(r -> r.getSpecialty().toLowerCase())
+                .containsOnly("génie logiciel");
+    }
+
     private Alumni diplome(String prenom, Integer annee, String specialite) {
         Alumni a = Alumni.provisioned(UUID.randomUUID(), prenom, "Test", prenom.toLowerCase() + "@uasz.sn");
         a.updateProfile(annee, specialite, null);
