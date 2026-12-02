@@ -36,7 +36,8 @@ compétences = nombre de compétences exigées que l'étudiant possède / nombre
 
 - Une compétence exigée deux fois (« Java », « java ») ne compte qu'une fois.
 - `matchingSkills` et `missingSkills` reprennent les libellés de l'offre, dans son ordre.
-- Une offre sans compétence exigée donne 1 : rien ne manque à l'étudiant.
+- Une offre sans compétence exigée donne 0,5 (neutre) : il n'y a rien à comparer. Avec 1, elle donnerait 70 points
+  d'office à tous les étudiants et passerait devant les offres bien ciblées.
 
 ### Intérêts
 
@@ -62,8 +63,8 @@ Deux intérêts retrouvés suffisent pour le maximum : un étudiant qui déclare
 
 ### Information absente
 
-Quand l'étudiant n'a déclaré aucun intérêt, que sa disponibilité n'est pas renseignée, ou que le type de l'offre est
-inconnu, le critère vaut **0,5** : il ne favorise ni ne pénalise. Une nouvelle valeur ajoutée plus tard au contrat est
+Quand l'offre n'exige aucune compétence, que l'étudiant n'a déclaré aucun intérêt, que sa disponibilité n'est pas
+renseignée, ou que le type de l'offre est inconnu, le critère vaut **0,5** : il ne favorise ni ne pénalise. Une nouvelle valeur ajoutée plus tard au contrat est
 traitée de la même façon.
 
 ## Normalisation

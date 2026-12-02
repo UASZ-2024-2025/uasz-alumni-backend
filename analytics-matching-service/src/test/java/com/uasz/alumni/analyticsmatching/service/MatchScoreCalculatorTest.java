@@ -115,15 +115,27 @@ class MatchScoreCalculatorTest {
         }
 
         @Test
-        void offreSansCompetenceExigee_rienNeManque() {
+        void offreSansCompetenceExigee_neutre() {
             OfferData offer = new OfferData(List.of(), "Stage polyvalent", null, INTERNSHIP);
             StudentProfileData student = new StudentProfileData(List.of("Java"), null, null);
 
             MatchScore result = MatchScoreCalculator.compute(student, offer);
 
-            assertThat(result.skillsScore()).isEqualTo(1.0);
-            // 70 + 20 × 0,5 (neutre) + 10 × 0,5 (neutre)
-            assertThat(result.matchScore()).isEqualTo(85);
+            assertThat(result.skillsScore()).isEqualTo(0.5);
+            assertThat(result.matchingSkills()).isEmpty();
+            assertThat(result.missingSkills()).isEmpty();
+            // 70 × 0,5 + 20 × 0,5 + 10 × 0,5 : tout est neutre
+            assertThat(result.matchScore()).isEqualTo(50);
+        }
+
+        @Test
+        void offreSansCompetenceExigee_neRemontePasDevantUneOffreBienCiblee() {
+            StudentProfileData student = new StudentProfileData(
+                    List.of("Java", "Docker", "Spring Boot"), List.of("Cloud"), AVAILABLE_FOR_JOB);
+            OfferData vague = new OfferData(List.of(), "Offre sans prérequis", null, JOB);
+
+            assertThat(MatchScoreCalculator.compute(student, BACKEND_JOB).matchScore())
+                    .isGreaterThan(MatchScoreCalculator.compute(student, vague).matchScore());
         }
 
         @Test
