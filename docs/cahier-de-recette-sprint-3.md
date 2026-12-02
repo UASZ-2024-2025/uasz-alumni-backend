@@ -26,14 +26,17 @@ Les comptes `@uasz.sn` / `password123` ci-dessous sont ceux du faux back du fron
 - Chaque scénario indique : tickets couverts, rôle, prérequis, étapes numérotées, résultat attendu, et une case de verdict (OK / KO / Non joué) dans le tableau final.
 - Les scénarios « serveur » se jouent avec curl ou Postman (préfixe `/v1`). Les scénarios « écran » se jouent dans l'application, sur l'environnement de démonstration.
 - **Réserve de statut :** au 26 nov., plusieurs tickets ne sont pas encore terminés (En revue : ALUM-243, 256, 179, 180, 181 ; En cours : ALUM-183, 257, 264 ; À faire : ALUM-268, 269, 188 ; ALUM-189, En cours). Leur scénario est écrit, mais il n'est joué que si le ticket est livré à la date de la recette.
-- **Fusion requise avant recette :** les tickets suivants sont « Terminé » dans Jira mais leur code n'est pas encore dans `develop`. Leur scénario ne peut être joué qu'après la fusion de la PR indiquée.
+- **Fusion requise avant recette :** les tickets suivants sont « Terminé » ou repassés « En revue » dans Jira, et leur code n'est pas encore dans `develop`. Leur scénario ne peut être joué qu'après la fusion de la PR indiquée.
 
 | Ticket | PR à fusionner |
 | --- | --- |
 | ALUM-174 (propositions) | #63 |
 | ALUM-182 (statistiques) | #64 |
+| ALUM-183 (rapport d'insertion) | #73 |
 | ALUM-249 (synthèse entreprise) | #69 |
 | ALUM-255 (photo serveur) | #71 |
+| ALUM-264 (synthèse enseignant, contrat) | #74 |
+| ALUM-268 (skills-gap pour l'enseignant, en revue) | #75 |
 | ALUM-240 (accueil enseignant, front) | #49 (front) |
 | ALUM-190 (livraison continue, volet front) | #50 (front) |
 
@@ -337,8 +340,8 @@ Dix scénarios couvrent les 24 tickets fonctionnels et techniques du sprint ; le
 | 3 | Propositions directes d'offres | ALUM-174 | Terminé | Entreprise, étudiant | Non joué | Fusion requise : #63 |
 | 4 | Recommandation par un Alumni | ALUM-119 | Terminé | Alumni, étudiant | Non joué | |
 | 5 | CV : photo, modèles, PDF | ALUM-255, 256, 257, 197 | Terminé, En revue, En cours, Terminé | Étudiant | Non joué | Fusion requise : #71 |
-| 6 | Synthèses et accueils par rôle | ALUM-243, 246, 249, 264, 240 | En revue, Terminé, Terminé, En cours, Terminé | Tous | Non joué | Fusion requise : #69, #49 (front) |
+| 6 | Synthèses et accueils par rôle | ALUM-243, 246, 249, 264, 240 | En revue, Terminé, Terminé, En cours, Terminé | Tous | Non joué | Fusion requise : #69, #74, #49 (front) |
 | 7 | Matching étudiant / offre | ALUM-179, 180, 181, 186 | En revue (3), Terminé | Étudiant, recruteur | Non joué | |
-| 8 | Statistiques et taux d'insertion | ALUM-182, 183 | Terminé, En cours | Administrateur | Non joué | Fusion requise : #64 |
+| 8 | Statistiques et taux d'insertion | ALUM-182, 183 | Terminé, En cours | Administrateur | Non joué | Fusion requise : #64, #73 |
 | 9 | Espace enseignant | ALUM-268, 269 | À faire | Enseignant | Non joué | |
 | 10 | Finitions, E2E, livraison continue | ALUM-188, 189, 190 | À faire, En cours, Terminé | Tous | Non joué | Fusion requise : #50 (front) |
