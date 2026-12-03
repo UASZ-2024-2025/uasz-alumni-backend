@@ -38,6 +38,25 @@ public final class AlumniSpecifications {
         };
     }
 
+    /**
+     * Diplômés pour le rapport d'insertion (ALUM-183) : année de diplôme et spécialité renseignées, année facultative.
+     * Le filtre de spécialité n'est pas exprimé ici : il demande de réduire les espaces multiples, ce que SQL ne fait
+     * pas de façon portable ; {@code AlumniEmploymentService} l'applique avec la même normalisation que le
+     * regroupement d'analytics-matching-service.
+     */
+    public static Specification<Alumni> graduates(Integer graduationYear) {
+        return (root, cq, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.isNotNull(root.get("graduationYear")));
+            predicates.add(cb.isNotNull(root.get("specialty")));
+            predicates.add(cb.notEqual(cb.lower(cb.trim(root.<String>get("specialty"))), ""));
+            if (graduationYear != null) {
+                predicates.add(cb.equal(root.get("graduationYear"), graduationYear));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+    }
+
     private static String escape(String s) {
         return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
