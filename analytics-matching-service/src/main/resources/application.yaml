@@ -57,3 +57,14 @@ student-company:
     delay-ms: 200
     multiplier: 2
     max-delay-ms: 1000
+
+# Client de job-offer-service : offres ouvertes par type pour le tableau de bord administrateur (ALUM-182).
+# alumni-student-company-service y est lu avec la configuration student-company ci-dessus (GET /internal/stats).
+job-offer:
+  base-url: ${JOB_OFFER_SERVICE_URL}
+  connect-timeout: 2s
+  read-timeout: 3s
+
+analytics:
+  dashboard:
+    cache-ttl: PT5M

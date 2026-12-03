@@ -35,6 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import com.uasz.alumni.alumnistudentcompany.service.AlumniEmploymentService;
 import com.uasz.alumni.alumnistudentcompany.service.CompanyService;
+import com.uasz.alumni.alumnistudentcompany.service.PlatformStatsService;
 import com.uasz.alumni.alumnistudentcompany.spi.model.AlumniEmploymentRecord;
 
 /**
@@ -61,6 +62,7 @@ class InternalControllerTest {
     @MockitoBean ProfileProvisioningService provisioning;
     @MockitoBean CompanyService companies;
     @MockitoBean AlumniEmploymentService employment;
+    @MockitoBean PlatformStatsService stats;
 
     private static String token(String issuer, String subject, String audience, String role) {
         var builder = Jwts.builder().issuer(issuer).subject(subject).claim("role", role)

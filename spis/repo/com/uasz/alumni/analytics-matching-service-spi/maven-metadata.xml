@@ -3,12 +3,13 @@
   <groupId>com.uasz.alumni</groupId>
   <artifactId>analytics-matching-service-spi</artifactId>
   <versioning>
-    <release>1.31.0</release>
+    <release>1.36.0</release>
     <versions>
       <version>1.0.0</version>
       <version>1.26.0</version>
       <version>1.31.0</version>
+      <version>1.36.0</version>
     </versions>
-    <lastUpdated>20261203172145</lastUpdated>
+    <lastUpdated>20261203224150</lastUpdated>
   </versioning>
 </metadata>

@@ -1,5 +1,23 @@
 # Journal des modifications des contrats OpenAPI
 
+## 1.36.0 (statistiques du tableau de bord administrateur, ALUM-182)
+
+Évolution compatible : une opération interne et un schéma ajoutés, une réponse d'erreur déclarée.
+
+### alumni-student-company-service
+- **Ajout** de `GET /internal/stats` (`getPlatformStatsForService`, tag `Internal`) : réservé aux jetons de service
+  (rôle `SERVICE`) ; renvoie `PlatformStats` (Alumni, Alumni en poste, étudiants, entreprises partenaires).
+- `info.version` passe de 1.33.0 à **1.36.0**.
+
+### analytics-matching-service
+- `GET /analytics/dashboard/stats` (`getDashboardStats`) est implémenté (il renvoyait 501) : réservé à l'ADMINISTRATEUR,
+  chiffres lus auprès d'alumni-student-company-service et de job-offer-service (offres ouvertes par type), cache de 5 min.
+- **Précision** : `getDashboardStats` déclare 503 (service source injoignable).
+- `info.version` passe de 1.31.0 à **1.36.0**.
+
+SPI `alumni-student-company-service-spi` et `analytics-matching-service-spi` publiés en **1.36.0**
+(pom parent `alumni-spis` 1.36.0).
+
 ## 1.35.0 (synthèse d'accueil étudiant et compteurs de non-lus, ALUM-243)
 
 Évolution compatible : des opérations et des schémas ajoutés, rien de retiré.

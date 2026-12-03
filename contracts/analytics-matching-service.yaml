@@ -6,7 +6,7 @@ info:
     et offres d'emploi/stage, ainsi que de la génération des métriques statistiques pour le tableau de bord de l'administrateur.
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.31.0
+  version: 1.36.0
 servers:
   - url: https://api.alumni-uasz.sn/analytics-matching-service/v1
     description: Serveur de production
@@ -114,6 +114,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "503":
+          description: Un service source (alumni-student-company-service ou job-offer-service) est injoignable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
       security:
         - bearerAuth: []
 
@@ -264,11 +270,11 @@ components:
         internshipCount:
           type: integer
           example: 85
-          description: Nombre total de stages publiés
+          description: Nombre de stages ouverts (statut OPEN, date limite non dépassée)
         jobOfferCount:
           type: integer
           example: 140
-          description: Nombre total d'offres d'emploi publiées
+          description: Nombre d'offres d'emploi ouvertes (statut OPEN, date limite non dépassée)
         updatedAt:
           type: string
           format: date-time
