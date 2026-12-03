@@ -1,6 +1,8 @@
 package com.uasz.alumni.alumnistudentcompany.controller;
 
+import com.uasz.alumni.alumnistudentcompany.model.StudentCvPhotoEntity;
 import com.uasz.alumni.alumnistudentcompany.service.StudentCvPdfService;
+import com.uasz.alumni.alumnistudentcompany.service.StudentCvPhotoService;
 import com.uasz.alumni.alumnistudentcompany.service.StudentCvService;
 import com.uasz.alumni.alumnistudentcompany.service.StudentProfileService;
 import com.uasz.alumni.alumnistudentcompany.spi.api.StudentsApi;
@@ -11,6 +13,7 @@ import com.uasz.alumni.alumnistudentcompany.spi.model.StudentPagedResponse;
 import com.uasz.alumni.alumnistudentcompany.spi.model.StudentProfile;
 import com.uasz.alumni.alumnistudentcompany.spi.model.StudentProfileUpdateRequest;
 import java.util.UUID;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
@@ -18,6 +21,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 public class StudentsController implements StudentsApi {
@@ -26,12 +30,14 @@ public class StudentsController implements StudentsApi {
     private final StudentCvService studentCvService;
 
     private final StudentCvPdfService studentCvPdfService;
+    private final StudentCvPhotoService studentCvPhotoService;
 
     public StudentsController(StudentProfileService studentProfileService, StudentCvService studentCvService,
-            StudentCvPdfService studentCvPdfService) {
+            StudentCvPdfService studentCvPdfService, StudentCvPhotoService studentCvPhotoService) {
         this.studentProfileService = studentProfileService;
         this.studentCvService = studentCvService;
         this.studentCvPdfService = studentCvPdfService;
+        this.studentCvPhotoService = studentCvPhotoService;
     }
 
     @Override
@@ -71,5 +77,27 @@ public class StudentsController implements StudentsApi {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(pdf.fileName()).build().toString())
                 .body(pdf.content());
+    }
+
+    @Override
+    public ResponseEntity<Resource> getStudentCvPhoto(UUID id) {
+        StudentCvPhotoEntity photo = studentCvPhotoService.get(id);
+        // Donnée personnelle : jamais mise en cache par un proxy ni par le navigateur.
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(photo.getContentType()))
+                .cacheControl(CacheControl.noStore())
+                .body(new ByteArrayResource(photo.getData()));
+    }
+
+    @Override
+    public ResponseEntity<Void> updateStudentCvPhoto(UUID id, MultipartFile file) {
+        studentCvPhotoService.replace(id, file);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Void> deleteStudentCvPhoto(UUID id) {
+        studentCvPhotoService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }
