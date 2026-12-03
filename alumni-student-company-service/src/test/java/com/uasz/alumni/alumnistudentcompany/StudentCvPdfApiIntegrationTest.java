@@ -129,6 +129,13 @@ class StudentCvPdfApiIntegrationTest {
                 .andExpect(jsonPath("$.code").value("STUDENT_NOT_FOUND"));
     }
 
+    @Test
+    void malformedStudentIdReturns400() throws Exception {
+        mvc.perform(get("/v1/students/{id}/cv/pdf", "pas-un-uuid").with(as(aminata.getUserId(), "ETUDIANT")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
     private void save(String title, String template) throws Exception {
         mvc.perform(put("/v1/students/{id}/cv", aminata.getId())
                         .with(as(aminata.getUserId(), "ETUDIANT"))
