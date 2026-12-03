@@ -270,11 +270,11 @@ components:
         internshipCount:
           type: integer
           example: 85
-          description: Nombre total de stages publiés
+          description: Nombre de stages ouverts (statut OPEN, date limite non dépassée)
         jobOfferCount:
           type: integer
           example: 140
-          description: Nombre total d'offres d'emploi publiées
+          description: Nombre d'offres d'emploi ouvertes (statut OPEN, date limite non dépassée)
         updatedAt:
           type: string
           format: date-time

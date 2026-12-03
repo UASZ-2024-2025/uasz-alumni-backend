@@ -77,10 +77,12 @@ class HttpDashboardStatsDataSourceTest {
                         "jwt.issuer=alumni-uasz-user",
                         "service-token.issuer=alumni-uasz-internal",
                         "service-token.ttl=5m",
-                        "clients.student-company.base-url=" + base + "/sc/v1",
-                        "clients.job-offer.base-url=" + base + "/jo/v1",
-                        "clients.connect-timeout=1s",
-                        "clients.read-timeout=1s")
+                        "student-company.base-url=" + base + "/sc/v1",
+                        "student-company.connect-timeout=1s",
+                        "student-company.read-timeout=1s",
+                        "job-offer.base-url=" + base + "/jo/v1",
+                        "job-offer.connect-timeout=1s",
+                        "job-offer.read-timeout=1s")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     test.accept(context.getBean(DashboardStatsDataSource.class));
