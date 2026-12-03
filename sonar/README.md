@@ -25,17 +25,31 @@ Chaque service apparaît comme un projet `alumni-uasz_<service>`.
 
 Éditer `sonar/sonar.properties`, committer, pousser. Les autres récupèrent le changement au prochain `git pull`.
 
-## Serveur SonarQube commun (optionnel)
+## SonarCloud (analyse de chaque PR dans la CI)
 
-Pas besoin de `up` ni `init` : exporter simplement
+Les clés des projets deviennent `<organisation>_<service>`.
 
-```bash
-export SONAR_HOST_URL=https://sonar.exemple.sn
-export SONAR_TOKEN=<token personnel>
-./sonar/sonar.sh scan
-```
+Mise en place, une seule fois :
 
-Pour la CI, définir la variable de dépôt `SONAR_HOST_URL` et le secret `SONAR_TOKEN` : le workflow `.github/workflows/sonar.yml` s'active alors tout seul.
+1. Sur [sonarcloud.io](https://sonarcloud.io), se connecter avec GitHub et créer l'organisation. Le mieux est de l'importer depuis l'organisation GitHub `UASZ-2024-2025` (il faut alors qu'un admin de l'organisation installe l'application SonarCloud), sinon de la créer à la main.
+2. Créer un token : *My Account > Security*.
+3. Créer les 5 projets :
+
+   ```bash
+   export SONAR_HOST_URL=https://sonarcloud.io SONAR_ORGANIZATION=<clé de l'organisation> SONAR_TOKEN=<token>
+   ./sonar/sonar.sh cloud-init
+   ```
+
+4. Pour chaque projet, choisir la *New Code Definition* « Previous version » ou « Reference branch : develop ». Sans ce réglage, la quality gate ne sait pas quel code est nouveau.
+5. Dans GitHub (*Settings > Secrets and variables > Actions*) :
+   - variable `SONAR_HOST_URL` = `https://sonarcloud.io` ;
+   - variable `SONAR_ORGANIZATION` ;
+   - secret `SONAR_TOKEN`.
+
+   Le workflow `.github/workflows/sonar.yml` s'active alors tout seul. Il échoue si la quality gate d'un service échoue.
+6. Une fois le check vert sur develop, ajouter « Qualité (SonarCloud) » aux checks obligatoires du ruleset `protect-main-develop`.
+
+Pour analyser sa branche sur SonarCloud depuis son poste, exporter les mêmes variables puis lancer `./sonar/sonar.sh scan`. La même commande fonctionne avec un autre serveur SonarQube partagé ; il suffit alors de ne pas définir `SONAR_ORGANIZATION`.
 
 ## Couverture de tests
 

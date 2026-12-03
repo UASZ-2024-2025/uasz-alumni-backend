@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.uasz.alumni.joboffer.repository.JobApplicationRepository;
+import com.uasz.alumni.joboffer.repository.ProposalRepository;
 import com.uasz.alumni.joboffer.spi.model.ApplicationStatus;
 import com.uasz.alumni.joboffer.spi.model.StudentHomeSummary;
 import com.uasz.alumni.notificationmessaging.spi.model.UserUnreadCounts;
@@ -23,6 +24,9 @@ class StudentHomeSummaryServiceTest {
 
     @Mock
     private JobApplicationRepository applications;
+
+    @Mock
+    private ProposalRepository proposals;
 
     @Mock
     private UnreadCountsClient unread;
@@ -47,6 +51,7 @@ class StudentHomeSummaryServiceTest {
                 statusCount(ApplicationStatus.REJECTED, 4),
                 statusCount(ApplicationStatus.ACCEPTED, 5)
             ));
+        when(proposals.countByStudentId(studentId)).thenReturn(4L);
 
         when(unread.unreadCounts(studentId))
             .thenReturn(new UserUnreadCounts()
@@ -61,7 +66,7 @@ class StudentHomeSummaryServiceTest {
         assertEquals(4, result.getApplicationsByStatus().getRejected());
         assertEquals(5, result.getApplicationsByStatus().getAccepted());
 
-        assertEquals(0, result.getProposalsReceived());
+        assertEquals(4, result.getProposalsReceived());
         assertEquals(7, result.getUnreadNotifications());
         assertEquals(2, result.getUnreadMessages());
 

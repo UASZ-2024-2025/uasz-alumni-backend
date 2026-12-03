@@ -1,6 +1,7 @@
 package com.uasz.alumni.joboffer.service;
 
 import com.uasz.alumni.joboffer.repository.JobApplicationRepository;
+import com.uasz.alumni.joboffer.repository.ProposalRepository;
 import com.uasz.alumni.joboffer.spi.model.ApplicationStatus;
 import com.uasz.alumni.joboffer.spi.model.ApplicationStatusCounts;
 import com.uasz.alumni.joboffer.spi.model.StudentHomeSummary;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Synthèse de la page d'accueil d'un étudiant (ALUM-243) : ses candidatures par statut (calculées ici),
- * les propositions (0 tant que GET /proposals n'est pas implémenté) et les non-lus lus auprès de
+ * les propositions reçues (ALUM-174, tous statuts) et les non-lus lus auprès de
  * notification-messaging-service. Si ce dernier est injoignable, les non-lus valent 0 : la page reste affichable.
  */
 @Service
@@ -23,10 +24,13 @@ public class StudentHomeSummaryService {
     private static final Logger log = LoggerFactory.getLogger(StudentHomeSummaryService.class);
 
     private final JobApplicationRepository applications;
+    private final ProposalRepository proposals;
     private final UnreadCountsClient unread;
 
-    public StudentHomeSummaryService(JobApplicationRepository applications, UnreadCountsClient unread) {
+    public StudentHomeSummaryService(JobApplicationRepository applications, ProposalRepository proposals,
+            UnreadCountsClient unread) {
         this.applications = applications;
+        this.proposals = proposals;
         this.unread = unread;
     }
 
@@ -44,7 +48,7 @@ public class StudentHomeSummaryService {
                 .shortlisted(count(counts, ApplicationStatus.SHORTLISTED))
                 .rejected(count(counts, ApplicationStatus.REJECTED))
                 .accepted(count(counts, ApplicationStatus.ACCEPTED)))
-            .proposalsReceived(0)
+            .proposalsReceived((int) Math.min(proposals.countByStudentId(studentId), Integer.MAX_VALUE))
             .unreadNotifications(orZero(unreadCounts.getNotifications()))
             .unreadMessages(orZero(unreadCounts.getMessages()));
     }
