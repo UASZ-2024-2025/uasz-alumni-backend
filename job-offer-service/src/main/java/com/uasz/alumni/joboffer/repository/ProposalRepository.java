@@ -19,6 +19,8 @@ public interface ProposalRepository extends JpaRepository<ProposalEntity, UUID> 
 
     boolean existsByOfferIdAndStudentIdAndStatus(UUID offerId, UUID studentId, ProposalStatus status);
 
+    long countByRecruiterId(UUID recruiterId);
+
     @Query("""
             SELECT p FROM ProposalEntity p
             JOIN FETCH p.offer
