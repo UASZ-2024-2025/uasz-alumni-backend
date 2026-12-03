@@ -31,6 +31,7 @@ class MessagingClientTest {
     private final ConcurrentLinkedQueue<Integer> failures = new ConcurrentLinkedQueue<>();
     private volatile String conversations = "[]";
     private volatile String groups = "[]";
+    private volatile String unreadNotifications = "{\"unreadCount\":0}";
 
     private record Received(String path, String authorization) {
     }
@@ -53,6 +54,15 @@ class MessagingClientTest {
             byte[] json = body.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(status, json.length);
+            exchange.getResponseBody().write(json);
+            exchange.close();
+        });
+        server.createContext("/v1/notifications", exchange -> {
+            received.add(new Received(exchange.getRequestURI().getPath(),
+                exchange.getRequestHeaders().getFirst("Authorization")));
+            byte[] json = unreadNotifications.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, json.length);
             exchange.getResponseBody().write(json);
             exchange.close();
         });
@@ -108,6 +118,27 @@ class MessagingClientTest {
         groups = "[]";
 
         withClient(client -> assertThat(client.unreadMessages("jeton-alumni")).isZero());
+    }
+    @Test
+    void litLesNotificationsNonLues() {
+        unreadNotifications = "{\"unreadCount\":7}";
+
+        withClient(client -> assertThat(client.unreadNotifications("jeton-enseignant")).isEqualTo(7));
+    }
+
+    @Test
+    void notificationsPropageLeJeton() {
+        withClient(client -> client.unreadNotifications("jeton-enseignant"));
+
+        assertThat(received).extracting(Received::path).containsExactly("/v1/notifications/unread-count");
+        assertThat(received).extracting(Received::authorization).containsOnly("Bearer jeton-enseignant");
+    }
+
+    @Test
+    void notificationsCompteurAbsentCommeZero() {
+        unreadNotifications = "{}";
+
+        withClient(client -> assertThat(client.unreadNotifications("jeton-enseignant")).isZero());
     }
 
     @Test
