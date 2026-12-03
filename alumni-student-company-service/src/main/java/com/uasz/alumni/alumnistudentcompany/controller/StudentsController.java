@@ -1,6 +1,7 @@
 package com.uasz.alumni.alumnistudentcompany.controller;
 
 import com.uasz.alumni.alumnistudentcompany.model.StudentCvPhotoEntity;
+import com.uasz.alumni.alumnistudentcompany.service.StudentCvPdfService;
 import com.uasz.alumni.alumnistudentcompany.service.StudentCvPhotoService;
 import com.uasz.alumni.alumnistudentcompany.service.StudentCvService;
 import com.uasz.alumni.alumnistudentcompany.service.StudentProfileService;
@@ -15,6 +16,8 @@ import java.util.UUID;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,12 +28,15 @@ public class StudentsController implements StudentsApi {
 
     private final StudentProfileService studentProfileService;
     private final StudentCvService studentCvService;
+
+    private final StudentCvPdfService studentCvPdfService;
     private final StudentCvPhotoService studentCvPhotoService;
 
     public StudentsController(StudentProfileService studentProfileService, StudentCvService studentCvService,
-            StudentCvPhotoService studentCvPhotoService) {
+            StudentCvPdfService studentCvPdfService, StudentCvPhotoService studentCvPhotoService) {
         this.studentProfileService = studentProfileService;
         this.studentCvService = studentCvService;
+        this.studentCvPdfService = studentCvPdfService;
         this.studentCvPhotoService = studentCvPhotoService;
     }
 
@@ -60,6 +66,17 @@ public class StudentsController implements StudentsApi {
     @Override
     public ResponseEntity<CvResponse> updateStudentCv(UUID id, CvRequest cvRequest) {
         return ResponseEntity.ok(studentCvService.update(id, cvRequest));
+    }
+
+    @Override
+    public ResponseEntity<Resource> downloadStudentCvPdf(UUID id) {
+        StudentCvPdfService.CvPdf pdf = studentCvPdfService.generate(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(pdf.fileName()).build().toString())
+                .body(pdf.content());
     }
 
     @Override
