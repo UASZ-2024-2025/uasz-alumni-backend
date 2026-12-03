@@ -237,8 +237,16 @@ class GroupServiceIntegrationTest {
             assertThat(nonLus(awa, g)).isZero();       // répondre vaut lecture du fil
             assertThat(nonLus(fatou, g)).isEqualTo(1); // la réponse d'Awa, pas son propre message
 
+            // Total de l'accueil (ALUM-243) : somme des non-lus de tous les groupes de l'utilisateur.
+            Group autre = creer("Club IA", moussa);
+            plusTard();
+            service.sendMessage(autre.getId(), "Atelier jeudi", fatou);
+            assertThat(service.unreadTotal(moussa.id())).isEqualTo(3);
+            assertThat(service.unreadTotal(UUID.randomUUID())).isZero();
+
             service.markAsRead(g.getId(), moussa);
             assertThat(nonLus(moussa, g)).isZero();
+            assertThat(service.unreadTotal(moussa.id())).isEqualTo(1);
         }
 
         @Test
