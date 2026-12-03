@@ -23,6 +23,7 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,7 +54,7 @@ public class StudentCvPdfService {
         this.students = students;
     }
 
-    public record CvPdf(String fileName, byte[] content) {
+    public record CvPdf(String fileName, ByteArrayResource content) {
     }
 
     /** Modèles proposés par le front ; un code inconnu retombe sur MODERN_BLUE, comme à l'écran. */
@@ -89,7 +90,7 @@ public class StudentCvPdfService {
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             new Renderer(document, Template.of(cv.getTemplate())).render(cv, student);
             document.save(out);
-            return new CvPdf(fileName(student), out.toByteArray());
+            return new CvPdf(fileName(student), new ByteArrayResource(out.toByteArray()));
         } catch (IOException e) {
             throw new UncheckedIOException("Impossible de générer le PDF du CV", e);
         }

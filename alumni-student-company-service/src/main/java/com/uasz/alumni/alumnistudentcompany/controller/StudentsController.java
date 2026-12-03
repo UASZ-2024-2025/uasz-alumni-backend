@@ -11,7 +11,6 @@ import com.uasz.alumni.alumnistudentcompany.spi.model.StudentPagedResponse;
 import com.uasz.alumni.alumnistudentcompany.spi.model.StudentProfile;
 import com.uasz.alumni.alumnistudentcompany.spi.model.StudentProfileUpdateRequest;
 import java.util.UUID;
-import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
@@ -71,6 +70,6 @@ public class StudentsController implements StudentsApi {
                 .cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(pdf.fileName()).build().toString())
-                .body(new ByteArrayResource(pdf.content()));
+                .body(pdf.content());
     }
 }
