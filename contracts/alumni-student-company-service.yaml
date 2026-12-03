@@ -929,6 +929,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PlatformStats"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+
   /internal/alumni/employment:
     get:
       tags:
