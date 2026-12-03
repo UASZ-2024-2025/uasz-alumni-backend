@@ -22,6 +22,9 @@ public interface ProposalRepository extends JpaRepository<ProposalEntity, UUID> 
     /** Nombre de propositions envoyées par un recruteur, quel que soit leur statut (accueil entreprise, ALUM-249). */
     long countByRecruiterId(UUID recruiterId);
 
+    /** Nombre de propositions reçues par un étudiant (id de son compte), quel que soit leur statut (ALUM-243). */
+    long countByStudentId(UUID studentId);
+
     @Query("""
             SELECT p FROM ProposalEntity p
             JOIN FETCH p.offer
