@@ -72,9 +72,9 @@ class AnalyticsReportsControllerWebTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    /** Le contrat réserve le rapport à l'ADMINISTRATEUR : tout autre rôle reçoit 403. */
+    /** Le contrat ouvre le rapport aux rôles ADMINISTRATEUR et ENSEIGNANT : tout autre rôle reçoit 403. */
     @ParameterizedTest
-    @ValueSource(strings = {"ETUDIANT", "ALUMNI", "ENSEIGNANT"})
+    @ValueSource(strings = {"ETUDIANT", "ALUMNI", "ENTREPRISE"})
     void jetonSansDroit_renvoie403(String role) throws Exception {
         mvc.perform(get(URL).header("Authorization", "Bearer " + token(role)))
                 .andExpect(status().isForbidden());
@@ -85,6 +85,14 @@ class AnalyticsReportsControllerWebTest {
         when(skillsGapService.buildReport()).thenReturn(new SkillsGapResponse());
 
         mvc.perform(get(URL).header("Authorization", "Bearer " + token("ADMINISTRATEUR")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void jetonEnseignant_renvoie200() throws Exception {
+        when(skillsGapService.buildReport()).thenReturn(new SkillsGapResponse());
+
+        mvc.perform(get(URL).header("Authorization", "Bearer " + token("ENSEIGNANT")))
                 .andExpect(status().isOk());
     }
 

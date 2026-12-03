@@ -1,5 +1,17 @@
 # Journal des modifications des contrats OpenAPI
 
+## 1.31.0 (rapport d'écart de compétences ouvert aux enseignants, ALUM-268)
+
+Évolution compatible : aucune opération ni aucun champ retiré ; seul l'accès d'un rôle supplémentaire est précisé.
+
+### analytics-matching-service
+- `GET /analytics/reports/skills-gap` (`getSkillsGapReport`) est désormais accessible au rôle `ENSEIGNANT` en plus
+  du rôle `ADMINISTRATEUR` (les autres rôles reçoivent `403`). Le tableau de bord et le rapport d'insertion restent
+  réservés à l'`ADMINISTRATEUR`.
+- `info.version` passe de 1.26.0 à **1.31.0** (alignée sur la version du SPI).
+
+SPI `analytics-matching-service-spi` publié en **1.31.0** (pom parent `alumni-spis` 1.31.0).
+
 ## 1.30.0 (synthèse d'accueil enseignant, ALUM-264)
 
 Évolution compatible : aucune opération ni aucun champ retiré ; une opération et un schéma sont ajoutés.

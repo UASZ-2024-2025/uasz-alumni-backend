@@ -29,7 +29,7 @@ public class AnalyticsReportsController implements AnalyticsReportsApi {
     }
 
     @Override
-    @PreAuthorize("hasRole('ADMINISTRATEUR')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATEUR','ENSEIGNANT')")
     public ResponseEntity<SkillsGapResponse> getSkillsGapReport() {
         return ResponseEntity.ok(skillsGapService.buildReport());
     }
