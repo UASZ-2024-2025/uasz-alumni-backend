@@ -122,6 +122,13 @@ class StudentCvPdfApiIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void unknownStudentReturns404() throws Exception {
+        mvc.perform(get("/v1/students/{id}/cv/pdf", UUID.randomUUID()).with(as(aminata.getUserId(), "ETUDIANT")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("STUDENT_NOT_FOUND"));
+    }
+
     private void save(String title, String template) throws Exception {
         mvc.perform(put("/v1/students/{id}/cv", aminata.getId())
                         .with(as(aminata.getUserId(), "ETUDIANT"))
