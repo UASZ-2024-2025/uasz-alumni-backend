@@ -1,5 +1,13 @@
 # Journal des modifications des contrats OpenAPI
 
+## 1.29.0 (CV étudiant : génération du PDF, ALUM-197)
+
+Évolution compatible : une opération ajoutée, rien de retiré.
+
+### alumni-student-company-service
+- **Ajout** de `GET /students/{id}/cv/pdf` (`downloadStudentCvPdf`) : PDF du CV à jour. Réponses 200, 401 et 404.
+- `info.version` passe de 1.26.0 à **1.29.0**.
+
 ## 1.26.0 (rapport du taux d'insertion professionnelle, ALUM-183)
 
 Évolution compatible : une opération interne et des réponses sont ajoutées ; aucune opération ni aucun champ retiré.

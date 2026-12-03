@@ -171,6 +171,11 @@ public class StudentCvService {
 
     // ---------- mapping ----------
 
+    /** Chemin du PDF, relatif à l'URL de base de l'API. Le PDF est généré à la demande : il est toujours à jour. */
+    private static String pdfPath(UUID studentId) {
+        return "/students/" + studentId + "/cv/pdf";
+    }
+
     static CvResponse toDto(StudentCvEntity cv) {
         return new CvResponse()
                 .id(cv.getId())
@@ -179,7 +184,7 @@ public class StudentCvService {
                 .template(cv.getTemplate())
                 .language(cv.getLanguage())
                 .summary(cv.getSummary())
-                .fileUrl(cv.getFileUrl())
+                .fileUrl(pdfPath(cv.getStudentId()))
                 .skills(new ArrayList<>(cv.getSkills()))
                 .experiences(cv.getExperiences().stream().map(e -> new CvExperience()
                         .companyName(e.getCompanyName()).position(e.getPosition())
