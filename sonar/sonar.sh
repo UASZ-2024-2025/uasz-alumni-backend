@@ -4,11 +4,15 @@
 #   ./sonar/sonar.sh up                 démarre SonarQube local (docker compose)
 #   ./sonar/sonar.sh init               1re fois : mot de passe admin + token (sonar/.sonar-token)
 #   ./sonar/sonar.sh scan [service|all] tests + couverture + analyse (défaut : all)
+#   ./sonar/sonar.sh cloud-init         SonarCloud : crée les 5 projets dans l'organisation (une fois)
 #   ./sonar/sonar.sh status | open | logs | down | reset
 #
 # Variables d'environnement (toutes optionnelles) :
-#   SONAR_HOST_URL        serveur cible (défaut http://localhost:9000) -> serveur partagé possible
+#   SONAR_HOST_URL        serveur cible (défaut http://localhost:9000, SonarCloud : https://sonarcloud.io)
 #   SONAR_TOKEN           token d'analyse (sinon lu dans sonar/.sonar-token)
+#   SONAR_ORGANIZATION    organisation SonarCloud ; les clés deviennent <organisation>_<service>
+#   SONAR_QUALITYGATE_WAIT=true  l'analyse échoue si la quality gate échoue (utilisé par la CI)
+#   SONAR_VISIBILITY      visibilité des projets créés par cloud-init : public (défaut) ou private
 #   SONAR_ADMIN_PASSWORD  mot de passe admin local défini par `init`
 #   SONAR_PORT, SONAR_IMAGE, SONAR_SCANNER_MAVEN_VERSION, JACOCO_VERSION
 # =============================================================================
@@ -25,6 +29,9 @@ JACOCO_VERSION="${JACOCO_VERSION:-0.8.13}"
 ADMIN_PASSWORD="${SONAR_ADMIN_PASSWORD:-Alumni-Uasz-2026!}"
 TOKEN_FILE="$SONAR_DIR/.sonar-token"
 TOKEN_NAME="alumni-local"
+ORGANIZATION="${SONAR_ORGANIZATION:-}"
+# Les clés SonarCloud sont uniques sur toute la plateforme : on les préfixe par l'organisation.
+KEY_PREFIX="${ORGANIZATION:-alumni-uasz}"
 COMPOSE=(docker compose -f "$SONAR_DIR/docker-compose.yml")
 
 info() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
@@ -88,14 +95,19 @@ resolve_token() {
   fail "Aucun token : lancez ./sonar/sonar.sh init, ou exportez SONAR_TOKEN"
 }
 
+project_key() { printf '%s_%s' "$KEY_PREFIX" "$1"; }
+
 scan_one() {
-  local svc="$1" key="alumni-uasz_$1"
+  local svc="$1" key
+  key="$(project_key "$1")"
   local props=() line
   while IFS= read -r line || [ -n "$line" ]; do
     line="${line%$'\r'}"
     case "$line" in ''|'#'*) continue ;; esac
     props+=("-D$line")
   done < "$SONAR_DIR/sonar.properties"
+  [ -z "$ORGANIZATION" ] || props+=("-Dsonar.organization=$ORGANIZATION")
+  [ "${SONAR_QUALITYGATE_WAIT:-false}" != "true" ] || props+=("-Dsonar.qualitygate.wait=true")
 
   info "Analyse de $svc  (clé : $key)"
   (
@@ -126,12 +138,31 @@ cmd_scan() {
 
   local results=() s
   for s in "${list[@]}"; do
-    if scan_one "$s"; then results+=("OK    $s  -> $SONAR_HOST_URL/dashboard?id=alumni-uasz_$s")
+    if scan_one "$s"; then results+=("OK    $s  -> $SONAR_HOST_URL/dashboard?id=$(project_key "$s")")
     else results+=("ECHEC $s"); fi
   done
   printf '\n\033[1;34m==> Résultat\033[0m\n'
   printf '  %s\n' "${results[@]}"
   if printf '%s\n' "${results[@]}" | grep -q '^ECHEC'; then exit 1; fi
+}
+
+# SonarCloud refuse l'analyse d'un projet qui n'existe pas encore : on crée les 5 projets une fois.
+cmd_cloud_init() {
+  require curl
+  [ -n "$ORGANIZATION" ] || fail "SONAR_ORGANIZATION est requis (clé de l'organisation SonarCloud)"
+  resolve_token
+  local s key code
+  for s in "${SERVICES[@]}"; do
+    key="$(project_key "$s")"
+    code="$(curl -s -o /dev/null -w '%{http_code}' -u "$SONAR_TOKEN:" -X POST "$SONAR_HOST_URL/api/projects/create" \
+      --data-urlencode "organization=$ORGANIZATION" --data-urlencode "project=$key" \
+      --data-urlencode "name=$s" --data-urlencode "visibility=${SONAR_VISIBILITY:-public}" || true)"
+    case "$code" in
+      200) info "Projet créé : $key" ;;
+      400) info "Projet déjà présent : $key" ;;
+      *)   fail "Création de $key impossible (HTTP $code) : vérifiez SONAR_TOKEN et SONAR_ORGANIZATION" ;;
+    esac
+  done
 }
 
 cmd_status() { if is_up; then echo "SonarQube UP sur $SONAR_HOST_URL"; else echo "SonarQube injoignable sur $SONAR_HOST_URL"; exit 1; fi; }
@@ -146,12 +177,13 @@ cmd_reset()  {
   info "Instance supprimée. Relancez : up puis init."
 }
 
-usage() { sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 case "${1:-help}" in
   up)     cmd_up ;;
   init)   cmd_init ;;
   scan)   shift; cmd_scan "${1:-all}" ;;
+  cloud-init) cmd_cloud_init ;;
   status) cmd_status ;;
   open)   cmd_open ;;
   logs)   cmd_logs ;;
