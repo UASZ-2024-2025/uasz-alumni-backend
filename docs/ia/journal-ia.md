@@ -35,6 +35,9 @@ code, lance Maven et les scripts, et passe par les connecteurs Jira et GitHub (n
 PR. Les fusions de PR et certains changements d'état Jira lui sont bloqués par son garde-fou : le développeur les
 fait lui-même.
 
+Les entrées ci-dessous portent sur les tickets ALUM-13, 83, 88, 171 et 179. Les autres membres du back ajoutent les
+leurs au même format.
+
 ### 2026-11-07 · ALUM-13 · Documentation d'architecture
 
 - **Outil** : Claude Code

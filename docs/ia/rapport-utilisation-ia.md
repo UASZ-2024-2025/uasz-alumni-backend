@@ -14,6 +14,9 @@ ont servi, ce qu'ils ont apporté, les erreurs qu'ils ont faites, et les règles
 Il s'appuie sur des faits vérifiables : chaque usage cité renvoie à un ticket, une PR ou un fichier du dépôt. Le
 [journal](journal-ia.md) recense les usages au fil du projet ; ce rapport en fait la synthèse.
 
+**Périmètre** : les entrées back du journal portent sur les tickets ALUM-13, 83, 88, 171 et 179. Les exemples de ce
+rapport en sont tirés ; ils illustrent les usages de l'équipe back sans en faire l'inventaire complet.
+
 ## 2. Outils utilisés
 
 | Équipe | Outil | Usage principal |
@@ -102,8 +105,10 @@ tickets : le développeur les fait lui-même.
 | Risques | Tests trompeurs, travail parallèle non vu, chiffres de synthèse à vérifier | *À compléter* | *À compléter* |
 
 Côté back, l'IA a surtout accéléré le travail répétitif (documentation, contrats, tests) et aidé à trouver des
-défauts difficiles à voir en relecture. Ses erreurs ont toutes été rattrapées par la revue humaine ou par un essai
-sur le service réel : ces deux garde-fous sont la condition de son usage.
+défauts difficiles à voir en relecture. Ses erreurs ont été rattrapées par la revue humaine ou par un essai sur le
+service réel, mais pas toujours avant la fusion : le 401 du § 4.1 est entré dans `develop` et n'a été corrigé
+qu'ensuite (PR #41). Ces deux garde-fous sont la condition de son usage, et l'essai sur le service réel doit avoir
+lieu avant la fusion.
 
 ## Annexe : sources
 
