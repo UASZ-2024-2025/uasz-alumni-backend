@@ -281,10 +281,10 @@ class UserServiceTest {
         target(RoleName.ALUMNI, UserStatus.ACTIF);
 
         assertThatThrownBy(() -> service.update(TARGET_ID, new UserUpdateRequest().firstName("   ")))
-                .isInstanceOfSatisfying(com.uasz.alumni.user.exceptions.ApiException.class,
+                .isInstanceOf(com.uasz.alumni.user.exceptions.ApiException.class).is(
                         apiError(HttpStatus.BAD_REQUEST, "INVALID_REQUEST"));
         assertThatThrownBy(() -> service.update(TARGET_ID, new UserUpdateRequest().lastName("")))
-                .isInstanceOfSatisfying(com.uasz.alumni.user.exceptions.ApiException.class,
+                .isInstanceOf(com.uasz.alumni.user.exceptions.ApiException.class).is(
                         apiError(HttpStatus.BAD_REQUEST, "INVALID_REQUEST"));
         verify(users, never()).saveAndFlush(any(UserAccount.class));
     }
@@ -295,10 +295,10 @@ class UserServiceTest {
         LocalDate today = LocalDate.ofInstant(NOW, java.time.ZoneOffset.UTC);
 
         assertThatThrownBy(() -> service.update(TARGET_ID, new UserUpdateRequest().birthDate(today)))
-                .isInstanceOfSatisfying(com.uasz.alumni.user.exceptions.ApiException.class,
+                .isInstanceOf(com.uasz.alumni.user.exceptions.ApiException.class).is(
                         apiError(HttpStatus.BAD_REQUEST, "INVALID_REQUEST"));
         assertThatThrownBy(() -> service.update(TARGET_ID, new UserUpdateRequest().birthDate(today.plusDays(1))))
-                .isInstanceOfSatisfying(com.uasz.alumni.user.exceptions.ApiException.class,
+                .isInstanceOf(com.uasz.alumni.user.exceptions.ApiException.class).is(
                         apiError(HttpStatus.BAD_REQUEST, "INVALID_REQUEST"));
     }
 
@@ -307,7 +307,7 @@ class UserServiceTest {
         target(RoleName.ALUMNI, UserStatus.ACTIF);
 
         assertThatThrownBy(() -> service.update(TARGET_ID, new UserUpdateRequest().phone("1".repeat(31))))
-                .isInstanceOfSatisfying(com.uasz.alumni.user.exceptions.ApiException.class,
+                .isInstanceOf(com.uasz.alumni.user.exceptions.ApiException.class).is(
                         apiError(HttpStatus.BAD_REQUEST, "INVALID_REQUEST"));
     }
 
@@ -428,7 +428,7 @@ class UserServiceTest {
         target(RoleName.ADMINISTRATEUR, UserStatus.ACTIF);
 
         assertThatThrownBy(() -> service.updateStatus(TARGET_ID, UserStatus.INACTIF))
-                .isInstanceOfSatisfying(com.uasz.alumni.user.exceptions.ApiException.class,
+                .isInstanceOf(com.uasz.alumni.user.exceptions.ApiException.class).is(
                         apiError(HttpStatus.CONFLICT, "CANNOT_MODIFY_SELF"));
     }
 
@@ -438,10 +438,10 @@ class UserServiceTest {
         target(RoleName.ALUMNI, UserStatus.ACTIF);
 
         assertThatThrownBy(() -> service.updateStatus(TARGET_ID, UserStatus.EN_ATTENTE))
-                .isInstanceOfSatisfying(com.uasz.alumni.user.exceptions.ApiException.class,
+                .isInstanceOf(com.uasz.alumni.user.exceptions.ApiException.class).is(
                         apiError(HttpStatus.BAD_REQUEST, "INVALID_REQUEST"));
         assertThatThrownBy(() -> service.updateStatus(TARGET_ID, null))
-                .isInstanceOfSatisfying(com.uasz.alumni.user.exceptions.ApiException.class,
+                .isInstanceOf(com.uasz.alumni.user.exceptions.ApiException.class).is(
                         apiError(HttpStatus.BAD_REQUEST, "INVALID_REQUEST"));
     }
 
@@ -452,7 +452,7 @@ class UserServiceTest {
         when(users.countByRoleAndStatus(RoleName.ADMINISTRATEUR, UserStatus.ACTIF)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.updateStatus(TARGET_ID, UserStatus.SUSPENDU))
-                .isInstanceOfSatisfying(com.uasz.alumni.user.exceptions.ApiException.class,
+                .isInstanceOf(com.uasz.alumni.user.exceptions.ApiException.class).is(
                         apiError(HttpStatus.CONFLICT, "LAST_ADMIN"));
 
         assertThat(account.getStatus()).isEqualTo(UserStatus.ACTIF);
@@ -499,7 +499,7 @@ class UserServiceTest {
         target(RoleName.ADMINISTRATEUR, UserStatus.ACTIF);
 
         assertThatThrownBy(() -> service.delete(TARGET_ID))
-                .isInstanceOfSatisfying(com.uasz.alumni.user.exceptions.ApiException.class,
+                .isInstanceOf(com.uasz.alumni.user.exceptions.ApiException.class).is(
                         apiError(HttpStatus.CONFLICT, "CANNOT_MODIFY_SELF"));
 
         verify(users, never()).delete(any(UserAccount.class));
@@ -512,7 +512,7 @@ class UserServiceTest {
         when(users.countByRoleAndStatus(RoleName.ADMINISTRATEUR, UserStatus.ACTIF)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.delete(TARGET_ID))
-                .isInstanceOfSatisfying(com.uasz.alumni.user.exceptions.ApiException.class,
+                .isInstanceOf(com.uasz.alumni.user.exceptions.ApiException.class).is(
                         apiError(HttpStatus.CONFLICT, "LAST_ADMIN"));
 
         verify(users, never()).delete(any(UserAccount.class));

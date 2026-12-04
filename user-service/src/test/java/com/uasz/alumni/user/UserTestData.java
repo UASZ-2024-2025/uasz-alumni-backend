@@ -12,11 +12,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
-import java.util.function.Consumer;
+import org.assertj.core.api.Condition;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import static org.assertj.core.api.Assertions.assertThat;
 
 /** Fabriques et constantes communes aux tests. */
 public final class UserTestData {
@@ -51,11 +50,9 @@ public final class UserTestData {
         return new AppProperties("http://localhost:4200", "no-reply@alumni-uasz.sn", Duration.ofHours(24));
     }
 
-    /** Pour {@code isInstanceOfSatisfying(ApiException.class, apiError(...))}. */
-    public static Consumer<ApiException> apiError(HttpStatus status, String code) {
-        return e -> {
-            assertThat(e.getStatus()).isEqualTo(status);
-            assertThat(e.getCode()).isEqualTo(code);
-        };
+    /** Pour {@code isInstanceOf(ApiException.class).is(apiError(...))} : statut et code de l'erreur. */
+    public static Condition<Throwable> apiError(HttpStatus status, String code) {
+        return new Condition<>(e -> e instanceof ApiException api && api.getStatus() == status
+                && code.equals(api.getCode()), "ApiException %s %s", status, code);
     }
 }

@@ -27,7 +27,8 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService,
                                             @Value("${security.api.prefix}") String p) throws Exception {
         http
-            .csrf(AbstractHttpConfigurer::disable)
+            // API sans état : jeton JWT dans l'en-tête Authorization, aucun cookie de session, donc pas de CSRF possible.
+            .csrf(AbstractHttpConfigurer::disable) // NOSONAR java:S4502
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
