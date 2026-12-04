@@ -62,7 +62,7 @@ class CompanyLinkServiceTest {
         account.attachToCompany(UUID.randomUUID());
 
         assertThatThrownBy(() -> service.linkCompany(account.getId(), companyId))
-                .isInstanceOfSatisfying(ApiException.class, apiError(HttpStatus.CONFLICT, "COMPANY_ALREADY_LINKED"));
+                .isInstanceOf(ApiException.class).is( apiError(HttpStatus.CONFLICT, "COMPANY_ALREADY_LINKED"));
         verify(users, never()).save(any());
     }
 
@@ -71,7 +71,7 @@ class CompanyLinkServiceTest {
         UserAccount alumni = existing(RoleName.ALUMNI);
 
         assertThatThrownBy(() -> service.linkCompany(alumni.getId(), companyId))
-                .isInstanceOfSatisfying(ApiException.class, apiError(HttpStatus.CONFLICT, "NOT_A_COMPANY_ACCOUNT"));
+                .isInstanceOf(ApiException.class).is( apiError(HttpStatus.CONFLICT, "NOT_A_COMPANY_ACCOUNT"));
     }
 
     @Test
@@ -80,12 +80,12 @@ class CompanyLinkServiceTest {
         when(users.findById(unknown)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.linkCompany(unknown, companyId))
-                .isInstanceOfSatisfying(ApiException.class, apiError(HttpStatus.NOT_FOUND, "USER_NOT_FOUND"));
+                .isInstanceOf(ApiException.class).is( apiError(HttpStatus.NOT_FOUND, "USER_NOT_FOUND"));
     }
 
     @Test
     void companyIdAbsentDonne400() {
         assertThatThrownBy(() -> service.linkCompany(UUID.randomUUID(), null))
-                .isInstanceOfSatisfying(ApiException.class, apiError(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR"));
+                .isInstanceOf(ApiException.class).is( apiError(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR"));
     }
 }

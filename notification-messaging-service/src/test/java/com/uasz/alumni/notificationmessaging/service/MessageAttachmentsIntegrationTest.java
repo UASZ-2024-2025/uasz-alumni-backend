@@ -369,6 +369,7 @@ class MessageAttachmentsIntegrationTest {
             assertThat(prive.send(awa.id(), fatou.id(), piece(doc)).getAttachment().getFileName()).isEqualTo("rapport.pdf");
             assertThat(MessageAttachments.displayName("CV final.PDF", "pdf")).isEqualTo("CV final.PDF"); // même extension, casse gardée;
             assertThat(MessageAttachments.displayName("a".repeat(255), "pdf")).hasSize(255).endsWith("a.pdf");
+            assertThat(MessageAttachments.displayName(null, "pdf")).isNull();
         }
 
         @Test

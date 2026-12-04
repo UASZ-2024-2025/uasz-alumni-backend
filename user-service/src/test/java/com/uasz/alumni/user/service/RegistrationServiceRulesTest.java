@@ -72,7 +72,7 @@ class RegistrationServiceRulesTest {
     void register_weakPassword_isRefusedWith400_beforeAnyDatabaseAccess(String password) {
         assertThatThrownBy(() -> service.register(
                 new RegisterRequest("Diop", "Awa", "a@uasz.sn", password, RoleName.ALUMNI)))
-                .isInstanceOfSatisfying(ApiException.class, apiError(HttpStatus.BAD_REQUEST, "WEAK_PASSWORD"));
+                .isInstanceOf(ApiException.class).is( apiError(HttpStatus.BAD_REQUEST, "WEAK_PASSWORD"));
 
         verifyNoInteractions(users, tokens, passwordEncoder, events);
     }
