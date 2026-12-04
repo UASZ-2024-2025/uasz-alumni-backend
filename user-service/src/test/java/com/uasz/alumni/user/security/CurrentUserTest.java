@@ -42,7 +42,7 @@ class CurrentUserTest {
         assertThat(currentUser.principal()).isEmpty();
         assertThat(currentUser.isAdmin()).isFalse();
         assertThatThrownBy(currentUser::require)
-                .isInstanceOfSatisfying(ApiException.class, apiError(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED"));
+                .isInstanceOf(ApiException.class).is( apiError(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED"));
     }
 
     @Test
@@ -85,6 +85,6 @@ class CurrentUserTest {
     @Test
     void requireSelfOrAdmin_withoutAuthentication_throws401() {
         assertThatThrownBy(() -> currentUser.requireSelfOrAdmin(ME))
-                .isInstanceOfSatisfying(ApiException.class, apiError(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED"));
+                .isInstanceOf(ApiException.class).is( apiError(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED"));
     }
 }

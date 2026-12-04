@@ -336,7 +336,7 @@ class PasswordServiceTest {
         givenUserWithCurrentPassword(user(UserStatus.ACTIF));
 
         assertThatThrownBy(() -> service.changePassword(ID, "Actuel123", "Actuel123"))
-                .isInstanceOfSatisfying(ApiException.class, apiError(HttpStatus.BAD_REQUEST, "PASSWORD_UNCHANGED"));
+                .isInstanceOf(ApiException.class).is( apiError(HttpStatus.BAD_REQUEST, "PASSWORD_UNCHANGED"));
 
         verifyNoInteractions(refreshTokens, events);
     }

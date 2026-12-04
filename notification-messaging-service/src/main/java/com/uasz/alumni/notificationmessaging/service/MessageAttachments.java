@@ -91,7 +91,7 @@ public class MessageAttachments {
         this.groupMessages = groupMessages;
         this.privateMessages = privateMessages;
         this.events = events;
-        this.folder = folder.replaceAll("^/+|/+$", "");
+        this.folder = folder.replaceAll("(^/+)|(/+$)", "");
         this.maxImageBytes = maxImageBytes;
         this.maxFileBytes = maxFileBytes;
         this.maxAudioSeconds = maxAudioSeconds;
@@ -362,7 +362,7 @@ public class MessageAttachments {
     /** Nom affiché avec l'extension du fichier réellement stocké (« photo.png » devient « photo.jpg » si c'est un jpg). */
     static String displayName(String name, String format) {
         String extension = extension(name);
-        if (format == null || format.equals(extension)) {
+        if (name == null || format == null || format.equals(extension)) {
             return name;
         }
         String base = extension.isEmpty() ? name : name.substring(0, name.length() - extension.length() - 1);
