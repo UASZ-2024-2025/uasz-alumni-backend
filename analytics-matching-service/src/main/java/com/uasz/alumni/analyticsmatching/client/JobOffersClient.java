@@ -29,9 +29,9 @@ public class JobOffersClient {
 
     private final RestClient http;
 
-    public JobOffersClient(@Value("${clients.job-offer.base-url}") String baseUrl,
-                           @Value("${clients.connect-timeout}") Duration connectTimeout,
-                           @Value("${clients.read-timeout}") Duration readTimeout) {
+    public JobOffersClient(@Value("${job-offer.base-url}") String baseUrl,
+                           @Value("${job-offer.connect-timeout}") Duration connectTimeout,
+                           @Value("${job-offer.read-timeout}") Duration readTimeout) {
         HttpClient jdk = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(jdk);
         factory.setReadTimeout(readTimeout);

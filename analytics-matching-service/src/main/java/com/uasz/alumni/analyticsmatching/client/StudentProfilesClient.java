@@ -30,9 +30,9 @@ public class StudentProfilesClient {
 
     private final RestClient http;
 
-    public StudentProfilesClient(@Value("${clients.student-company.base-url}") String baseUrl,
-                                 @Value("${clients.connect-timeout}") Duration connectTimeout,
-                                 @Value("${clients.read-timeout}") Duration readTimeout) {
+    public StudentProfilesClient(@Value("${student-company.base-url}") String baseUrl,
+                                 @Value("${student-company.connect-timeout}") Duration connectTimeout,
+                                 @Value("${student-company.read-timeout}") Duration readTimeout) {
         HttpClient jdk = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(jdk);
         factory.setReadTimeout(readTimeout);

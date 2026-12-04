@@ -32,17 +32,24 @@ public class HttpDashboardStatsDataSource implements DashboardStatsDataSource {
     private final ServiceTokenProvider tokens;
 
     public HttpDashboardStatsDataSource(
-            @Value("${clients.student-company.base-url}") String studentCompanyBaseUrl,
-            @Value("${clients.job-offer.base-url}") String jobOfferBaseUrl,
-            @Value("${clients.connect-timeout}") Duration connectTimeout,
-            @Value("${clients.read-timeout}") Duration readTimeout,
+            // Même configuration que le rapport d'insertion (AlumniEmploymentClient) : une seule clé par service
+            @Value("${student-company.base-url}") String studentCompanyBaseUrl,
+            @Value("${student-company.connect-timeout}") Duration studentCompanyConnectTimeout,
+            @Value("${student-company.read-timeout}") Duration studentCompanyReadTimeout,
+            @Value("${job-offer.base-url}") String jobOfferBaseUrl,
+            @Value("${job-offer.connect-timeout}") Duration jobOfferConnectTimeout,
+            @Value("${job-offer.read-timeout}") Duration jobOfferReadTimeout,
             ServiceTokenProvider tokens) {
+        this.studentCompanyClient = client(studentCompanyBaseUrl, studentCompanyConnectTimeout, studentCompanyReadTimeout);
+        this.jobOfferClient = client(jobOfferBaseUrl, jobOfferConnectTimeout, jobOfferReadTimeout);
+        this.tokens = tokens;
+    }
+
+    private static RestClient client(String baseUrl, Duration connectTimeout, Duration readTimeout) {
         HttpClient jdk = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(jdk);
         factory.setReadTimeout(readTimeout);
-        this.studentCompanyClient = RestClient.builder().baseUrl(studentCompanyBaseUrl).requestFactory(factory).build();
-        this.jobOfferClient = RestClient.builder().baseUrl(jobOfferBaseUrl).requestFactory(factory).build();
-        this.tokens = tokens;
+        return RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
     }
 
     @Override
