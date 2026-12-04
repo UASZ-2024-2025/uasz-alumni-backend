@@ -19,7 +19,7 @@
   <properties>
     <java.version>21</java.version>
     <jjwt.version>0.12.6</jjwt.version>
-    <alumni.spi.version>1.36.0</alumni.spi.version>
+    <alumni.spi.version>1.37.0</alumni.spi.version>
     <!-- Contrats consommés en client : GET /internal/alumni/employment (ALUM-183), GET /internal/stats (ALUM-182) -->
     <alumni-student-company.spi.version>1.36.0</alumni-student-company.spi.version>
     <job-offer.spi.version>1.10.0</job-offer.spi.version>
