@@ -96,6 +96,18 @@ class PrivateMessagingServiceIntegrationTest {
     }
 
     @Test
+    void leTotalDesNonLusCompteLesMessagesRecusDeToutesLesConversations() {
+        UUID fatou = UUID.randomUUID();
+        service.send(awa, moussa, "Bonjour");
+        service.send(fatou, moussa, "Tu viens jeudi ?");
+        service.send(moussa, awa, "Oui");
+
+        assertThat(service.unreadTotal(moussa)).isEqualTo(2); // reçus d'Awa et de Fatou, pas son propre message
+        assertThat(service.unreadTotal(awa)).isEqualTo(1);
+        assertThat(service.unreadTotal(UUID.randomUUID())).isZero();
+    }
+
+    @Test
     void lAuteurModifieSonMessageDansLes15Minutes() {
         PrivateMessage m = service.send(awa, moussa, "Rendez-vous à 10h");
         assertThat(m.getEditedAt()).isNull();

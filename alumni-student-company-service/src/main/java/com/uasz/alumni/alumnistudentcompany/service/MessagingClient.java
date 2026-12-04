@@ -2,6 +2,7 @@ package com.uasz.alumni.alumnistudentcompany.service;
 
 import com.uasz.alumni.notificationmessaging.spi.model.ConversationSummary;
 import com.uasz.alumni.notificationmessaging.spi.model.GroupSummary;
+import com.uasz.alumni.notificationmessaging.spi.model.UnreadCountResponse;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
@@ -34,6 +35,7 @@ public class MessagingClient {
 
     static final String CONVERSATIONS_PATH = "/messages/conversations";
     static final String GROUPS_PATH = "/messages/groups";
+    static final String UNREAD_NOTIFICATIONS_PATH = "/notifications/unread-count";
 
     private final RestClient http;
 
@@ -62,6 +64,24 @@ public class MessagingClient {
         long total = sum(conversations, ConversationSummary::getUnreadCount)
                 + sum(groups, GroupSummary::getUnreadCount);
         return (int) Math.min(total, Integer.MAX_VALUE);
+    }
+    /** Notifications non lues de l'utilisateur dont le jeton est fourni (GET /notifications/unread-count). */
+    @Retryable(
+        includes = {ResourceAccessException.class, HttpServerErrorException.class,
+            HttpClientErrorException.TooManyRequests.class},
+        excludes = HttpServerErrorException.NotImplemented.class,
+        maxRetriesString = "${notification-messaging-service.retry.max-retries}",
+        delayString = "${notification-messaging-service.retry.delay-ms}",
+        multiplierString = "${notification-messaging-service.retry.multiplier}",
+        maxDelayString = "${notification-messaging-service.retry.max-delay-ms}")
+    public int unreadNotifications(String bearerToken) {
+        UnreadCountResponse response = http.get()
+            .uri(UNREAD_NOTIFICATIONS_PATH)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearerToken)
+            .retrieve()
+            .body(UnreadCountResponse.class);
+        Integer count = response == null ? null : response.getUnreadCount();
+        return count == null ? 0 : Math.max(0, count);
     }
 
     private <T> List<T> get(String path, String bearerToken, ParameterizedTypeReference<List<T>> type) {

@@ -18,8 +18,8 @@ import java.util.stream.Collectors;
  * <pre>
  *   score = arrondi(70 × compétences + 20 × intérêts + 10 × disponibilité)
  * </pre>
- * chaque critère valant entre 0 et 1. Une information absente côté étudiant (aucun intérêt déclaré,
- * disponibilité non renseignée) vaut {@value #NEUTRAL} : elle ne favorise ni ne pénalise.
+ * chaque critère valant entre 0 et 1. Une information absente (aucune compétence exigée par l'offre, aucun
+ * intérêt déclaré, disponibilité non renseignée) vaut {@value #NEUTRAL} : elle ne favorise ni ne pénalise.
  */
 public final class MatchScoreCalculator {
 
@@ -80,8 +80,9 @@ public final class MatchScoreCalculator {
             (studentSkills.contains(required.getKey()) ? matching : missing).add(required.getValue());
         }
         int requiredCount = matching.size() + missing.size();
-        // Offre sans compétence exigée : rien ne manque à l'étudiant.
-        double skills = requiredCount == 0 ? 1.0 : (double) matching.size() / requiredCount;
+        // Offre sans compétence exigée : rien à comparer, critère neutre (sinon elle donnerait 70 points d'office
+        // à tous les étudiants et remonterait en tête des recommandations).
+        double skills = requiredCount == 0 ? NEUTRAL : (double) matching.size() / requiredCount;
 
         double interests = interestsScore(student.interests(), offer);
         double availability = availabilityScore(student.availabilityStatus(), offer.type());
