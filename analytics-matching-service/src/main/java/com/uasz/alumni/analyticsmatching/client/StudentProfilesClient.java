@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -22,6 +24,8 @@ import org.springframework.web.client.RestClient;
  */
 @Component
 public class StudentProfilesClient {
+
+    private static final Logger log = LoggerFactory.getLogger(StudentProfilesClient.class);
 
     static final String STUDENT_PATH = "/students/{id}";
     static final int PAGE_SIZE = 100;
@@ -68,7 +72,11 @@ public class StudentProfilesClient {
             profiles.addAll(response.getContent());
             Number total = response.getTotalElements();
             if (total != null && profiles.size() >= total.longValue()) {
-                break;
+                return profiles;
+            }
+            if (page == MAX_PAGES - 1) {
+                log.warn("Matching : {} profils étudiants lus sur {}, les suivants ne sont pas évalués", profiles.size(),
+                        total);
             }
         }
         return profiles;

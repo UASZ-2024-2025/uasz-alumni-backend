@@ -47,6 +47,11 @@ class MatchingClientsTest {
                     : "[{\"id\":\"" + UUID.randomUUID() + "\",\"firstName\":\"B\"}]";
             reply(exchange, 200, "{\"content\":" + content + ",\"totalElements\":2,\"page\":0,\"size\":100}");
         });
+        server.createContext("/sc3/v1/students", exchange -> {
+            record(exchange);
+            reply(exchange, 200, "{\"content\":[{\"id\":\"" + UUID.randomUUID()
+                    + "\",\"firstName\":\"X\"}],\"totalElements\":5000,\"page\":0,\"size\":100}");
+        });
         server.createContext("/jo/v1/offers/", exchange -> {
             record(exchange);
             boolean known = exchange.getRequestURI().getPath().endsWith(KNOWN.toString());
@@ -117,6 +122,14 @@ class MatchingClientsTest {
         assertThat(client.listAll()).extracting(p -> p.getFirstName()).containsExactly("A", "B");
         assertThat(received).hasSize(2);
         assertThat(received).allSatisfy(r -> assertThat(r[1]).isEqualTo(CALLER));
+    }
+
+    @Test
+    void lectureDesProfilsArreteeAuGardeFou() {
+        StudentProfilesClient client = new StudentProfilesClient(base("/sc3/v1"), Duration.ofSeconds(1), TIMEOUT);
+
+        assertThat(client.listAll()).hasSize(StudentProfilesClient.MAX_PAGES);
+        assertThat(received).hasSize(StudentProfilesClient.MAX_PAGES);
     }
 
     @Test
