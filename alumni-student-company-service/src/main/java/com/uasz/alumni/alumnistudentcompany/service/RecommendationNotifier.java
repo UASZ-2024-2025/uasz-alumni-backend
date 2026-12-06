@@ -34,13 +34,13 @@ public class RecommendationNotifier {
     public void onCreated(RecommendationCreated event) {
         // pas de type dédié dans le contrat : SYSTEM_ALERT
         SendNotificationRequest request = new SendNotificationRequest(
-                event.studentId(), NotificationType.SYSTEM_ALERT, TITLE, CONTENT);
+                event.studentUserId(), NotificationType.SYSTEM_ALERT, TITLE, CONTENT);
         request.setChannel(NotificationChannel.IN_APP);
         request.setReferenceId(event.recommendationId().toString());
         try {
             notifications.send(request);
         } catch (RuntimeException e) {
-            log.warn("Notification non envoyée à l'étudiant {} : {}", event.studentId(), e.toString());
+            log.warn("Notification non envoyée à l'étudiant {} : {}", event.studentUserId(), e.toString());
         }
     }
 }

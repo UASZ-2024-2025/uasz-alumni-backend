@@ -2,6 +2,13 @@ package com.uasz.alumni.alumnistudentcompany.exceptions;
 
 import com.uasz.alumni.alumnistudentcompany.spi.model.ErrorResponse;
 import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+import org.springframework.context.MessageSourceResolvable;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -23,6 +30,9 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+    static final String VALIDATION_ERROR = "VALIDATION_ERROR";
+    static final String MALFORMED_REQUEST = "MALFORMED_REQUEST";
+
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ApiException.class)
@@ -43,13 +53,45 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(build("INTERNAL_ERROR", "Erreur interne du serveur"));
     }
 
+    /**
+     * Le message renvoyé au client ne contient jamais le texte brut d'une exception (il peut citer des
+     * classes Java ou des détails d'analyse JSON) : uniquement un code et une phrase lisible, comme user-service.
+     */
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(
             Exception ex, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
-        String message = (body instanceof ProblemDetail pd && pd.getDetail() != null) ? pd.getDetail() : ex.getMessage();
-        HttpStatus resolved = HttpStatus.resolve(statusCode.value());
-        String code = resolved != null ? resolved.name() : "HTTP_" + statusCode.value();
+        String code;
+        String message;
+        if (ex instanceof MethodArgumentNotValidException invalid) {
+            code = VALIDATION_ERROR;
+            message = validationMessage(invalid.getBindingResult().getAllErrors());
+        } else if (ex instanceof HandlerMethodValidationException invalid) {
+            code = VALIDATION_ERROR;
+            message = validationMessage(invalid.getAllErrors());
+        } else if (ex instanceof HttpMessageNotReadableException) {
+            code = MALFORMED_REQUEST;
+            message = "Corps de la requête illisible ou invalide (JSON mal formé ou valeur non reconnue).";
+        } else {
+            HttpStatus resolved = HttpStatus.resolve(statusCode.value());
+            code = resolved != null ? resolved.name() : "HTTP_" + statusCode.value();
+            message = (body instanceof ProblemDetail pd && pd.getDetail() != null)
+                    ? pd.getDetail()
+                    : (resolved != null ? resolved.getReasonPhrase() : "Erreur");
+        }
         return ResponseEntity.status(statusCode).headers(headers).body(build(code, message));
+    }
+
+    private static String validationMessage(List<? extends MessageSourceResolvable> errors) {
+        String details = errors.stream()
+                .map(GlobalExceptionHandler::describe)
+                .sorted()
+                .collect(Collectors.joining(" ; "));
+        return details.isEmpty() ? "Données invalides." : "Données invalides : " + details;
+    }
+
+    private static String describe(MessageSourceResolvable error) {
+        String text = error.getDefaultMessage() == null ? "valeur invalide" : error.getDefaultMessage();
+        return error instanceof FieldError field ? field.getField() + " : " + text : text;
     }
 
     private static ErrorResponse build(String code, String message) {

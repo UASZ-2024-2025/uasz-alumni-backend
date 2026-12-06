@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.uasz.alumni.analyticsmatching.service.DashboardStatsDataSource.PlatformCounts;
 import com.uasz.alumni.analyticsmatching.spi.model.DashboardStats;
+import com.uasz.alumni.analyticsmatching.spi.model.InsertionReportResponse;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -16,6 +17,12 @@ import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 
 class DashboardServiceTest {
+
+    private final InsertionReportService rapport = mock(InsertionReportService.class);
+
+    {
+        when(rapport.buildReport(null, null)).thenReturn(new InsertionReportResponse().overallInsertionRate(88.9f));
+    }
 
     private static final class MutableClock extends Clock {
         private Instant current;
@@ -49,28 +56,29 @@ class DashboardServiceTest {
         DashboardStatsDataSource source = mock(DashboardStatsDataSource.class);
         when(source.fetchCounts()).thenReturn(new PlatformCounts(200, 177, 150, 40, 35, 65));
         MutableClock clock = new MutableClock(Instant.parse("2026-11-24T12:00:00Z"));
-        DashboardService service = new DashboardService(source, Duration.ofMinutes(5), clock);
+        DashboardService service = new DashboardService(source, rapport, Duration.ofMinutes(5), clock);
 
         DashboardStats stats = service.getStats();
 
         assertEquals(200, stats.getAlumniCount());
         assertEquals(150, stats.getStudentCount());
         assertEquals(40, stats.getCompanyCount());
-        assertEquals(88.5f, stats.getInsertionRate());
+        // taux du rapport d'insertion, et non employedAlumniCount / alumniCount (88,5 %)
+        assertEquals(88.9f, stats.getInsertionRate());
         assertEquals(35, stats.getInternshipCount());
         assertEquals(65, stats.getJobOfferCount());
         assertNotNull(stats.getUpdatedAt());
     }
 
     @Test
-    void aucunAlumniDonneTauxInsertionZero() {
+    void leTauxEstCeluiDuRapportDInsertion() {
         DashboardStatsDataSource source = mock(DashboardStatsDataSource.class);
-        when(source.fetchCounts()).thenReturn(new PlatformCounts(0, 0, 10, 5, 2, 3));
-        DashboardService service = new DashboardService(source, Duration.ZERO, Clock.systemUTC());
+        when(source.fetchCounts()).thenReturn(new PlatformCounts(10, 10, 10, 5, 2, 3));
+        when(rapport.buildReport(null, null)).thenReturn(new InsertionReportResponse().overallInsertionRate(100.0f));
+        DashboardService service = new DashboardService(source, rapport, Duration.ZERO, Clock.systemUTC());
 
-        DashboardStats stats = service.getStats();
-
-        assertEquals(0.0f, stats.getInsertionRate());
+        assertEquals(100.0f, service.getStats().getInsertionRate());
+        verify(rapport).buildReport(null, null);
     }
 
     @Test
@@ -80,7 +88,7 @@ class DashboardServiceTest {
                 .thenReturn(new PlatformCounts(100, 80, 50, 10, 5, 15))
                 .thenReturn(new PlatformCounts(105, 84, 52, 11, 6, 16));
         MutableClock clock = new MutableClock(Instant.parse("2026-11-24T12:00:00Z"));
-        DashboardService service = new DashboardService(source, Duration.ofMinutes(5), clock);
+        DashboardService service = new DashboardService(source, rapport, Duration.ofMinutes(5), clock);
 
         DashboardStats first = service.getStats();
         clock.advance(Duration.ofMinutes(2));

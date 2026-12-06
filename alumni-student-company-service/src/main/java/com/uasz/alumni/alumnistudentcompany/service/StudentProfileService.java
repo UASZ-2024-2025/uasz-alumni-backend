@@ -10,6 +10,7 @@ import com.uasz.alumni.alumnistudentcompany.spi.model.StudentPagedResponse;
 import com.uasz.alumni.alumnistudentcompany.spi.model.StudentProfile;
 import com.uasz.alumni.alumnistudentcompany.security.AuthenticatedUser;
 import com.uasz.alumni.alumnistudentcompany.spi.model.StudentProfileUpdateRequest;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -32,6 +33,9 @@ public class StudentProfileService {
     static final int MAX_ITEM_LENGTH = 50;
     static final int MAX_SPECIALTY_LENGTH = 100;
     static final int MAX_BIO_LENGTH = 2000;
+    /** Mêmes bornes que les promotions (contrat de createPromotion). */
+    static final int MIN_ACADEMIC_YEAR = 1990;
+    static final int MAX_ACADEMIC_YEAR = 2100;
     private static final String ROLE_ADMIN = "ADMINISTRATEUR";
     private final StudentProfileRepository repository;
     private final CurrentUserProvider currentUserProvider;
@@ -95,8 +99,8 @@ public class StudentProfileService {
         }
         if (request.getAcademicYear() != null) {
             int year = request.getAcademicYear();
-            if (year < 1 || year > 2100) {
-                throw badRequest("academicYear doit être compris entre 1 et 2100");
+            if (year < MIN_ACADEMIC_YEAR || year > MAX_ACADEMIC_YEAR) {
+                throw badRequest("academicYear doit être compris entre " + MIN_ACADEMIC_YEAR + " et " + MAX_ACADEMIC_YEAR);
             }
             entity.setAcademicYear(year);
         }
@@ -112,6 +116,12 @@ public class StudentProfileService {
         // PUT = remplacement : les listes envoyées remplacent toujours les anciennes.
         entity.setSkills(cleanList("skills", request.getSkills()));
         entity.setInterests(cleanList("interests", request.getInterests()));
+        // Une date déjà enregistrée reste acceptée même passée : seul un nouveau choix doit être à venir.
+        LocalDate availability = request.getAvailabilityDate();
+        if (availability != null && !availability.equals(entity.getAvailabilityDate())
+                && availability.isBefore(LocalDate.now())) {
+            throw badRequest("availabilityDate ne peut pas être dans le passé");
+        }
         if (request.getAvailabilityStatus() != null) {
             entity.setAvailabilityStatus(request.getAvailabilityStatus());
             entity.setAvailabilityDate(request.getAvailabilityDate());

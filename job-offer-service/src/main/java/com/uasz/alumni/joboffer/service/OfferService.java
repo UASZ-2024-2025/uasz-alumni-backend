@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -59,6 +60,7 @@ public class OfferService {
     private static final int SALARY_MAX = 100;
     private static final int SKILL_MAX = 100;
     private static final int SKILLS_MAX_COUNT = 30;
+    private static final Pattern SKILL_SEPARATORS = Pattern.compile("[,;\n]");
     private static final int DURATION_MAX_MONTHS = 120;
 
     private final OfferRepository offers;
@@ -379,16 +381,23 @@ public class OfferService {
         Set<String> result = new LinkedHashSet<>();
         Set<String> seen = new HashSet<>();
         if (raw != null) {
+            // Une liste collée dans une seule saisie (« Java, Spring ; SQL ») donne une compétence par élément :
+            // sinon elle ne correspond à aucun profil et l'offre n'a aucun candidat suggéré.
             for (String value : raw) {
-                if (value == null || value.isBlank()) {
+                if (value == null) {
                     continue;
                 }
-                String skill = value.trim();
-                if (skill.length() > SKILL_MAX) {
-                    throw bad("VALIDATION_ERROR", "Une compétence ne doit pas dépasser " + SKILL_MAX + " caractères");
-                }
-                if (seen.add(skill.toLowerCase(Locale.ROOT))) {
-                    result.add(skill);
+                for (String part : SKILL_SEPARATORS.split(value)) {
+                    String skill = part.trim();
+                    if (skill.isEmpty()) {
+                        continue;
+                    }
+                    if (skill.length() > SKILL_MAX) {
+                        throw bad("VALIDATION_ERROR", "Une compétence ne doit pas dépasser " + SKILL_MAX + " caractères");
+                    }
+                    if (seen.add(skill.toLowerCase(Locale.ROOT))) {
+                        result.add(skill);
+                    }
                 }
             }
         }

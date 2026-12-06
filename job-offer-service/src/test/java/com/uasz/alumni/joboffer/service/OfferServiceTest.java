@@ -103,6 +103,13 @@ class OfferServiceTest {
     }
 
     @Test
+    void uneListeColleeDansUneSeuleSaisieDonneUneCompetenceParElement() {
+        Offer created = service.create(request().requiredSkills(List.of("Java, Spring Boot ; SQL", "java")), manager);
+
+        assertEquals(List.of("Java", "Spring Boot", "SQL"), created.getRequiredSkills());
+    }
+
+    @Test
     void uneEntrepriseNonValideeNePeutPasPublier() {
         company.setIsPartner(false);
 
