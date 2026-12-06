@@ -125,13 +125,18 @@ class StudentCvPhotoApiIntegrationTest {
     }
 
     @Test
-    void onlyTheStudentAndAnAdministratorCanAccessThePhoto() throws Exception {
+    void thePhotoHasTheSameReadersAsTheCv_butOnlyTheStudentOrAnAdministratorChangesIt() throws Exception {
         upload(aminata.getId(), "photo.png", MediaType.IMAGE_PNG_VALUE, PNG, as(aminata.getUserId(), "ETUDIANT"))
                 .andExpect(status().isNoContent());
 
-        for (String role : new String[] {"ETUDIANT", "ALUMNI", "ENTREPRISE", "ENSEIGNANT"}) {
+        // autre étudiant et entreprise sans fiche validée : 403 ; Alumni et enseignant : 200
+        for (String role : new String[] {"ETUDIANT", "ENTREPRISE"}) {
             mvc.perform(get(PHOTO, aminata.getId()).with(as(UUID.randomUUID(), role)))
                     .andExpect(status().isForbidden());
+        }
+        for (String role : new String[] {"ALUMNI", "ENSEIGNANT"}) {
+            mvc.perform(get(PHOTO, aminata.getId()).with(as(UUID.randomUUID(), role)))
+                    .andExpect(status().isOk());
         }
         upload(aminata.getId(), "x.png", MediaType.IMAGE_PNG_VALUE, PNG, as(UUID.randomUUID(), "ETUDIANT"))
                 .andExpect(status().isForbidden());
@@ -170,10 +175,10 @@ class StudentCvPhotoApiIntegrationTest {
                 .andExpect(jsonPath("$.hasPhoto").value(true));
         mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(UUID.randomUUID(), "ADMINISTRATEUR")))
                 .andExpect(jsonPath("$.hasPhoto").value(true));
-        // Un recruteur lit le CV, mais pas la photo : il ne doit pas essayer de la charger.
-        mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(UUID.randomUUID(), "ENTREPRISE")))
+        // La photo figure sur le CV : tout lecteur du CV la voit (ALUM-271).
+        mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(UUID.randomUUID(), "ALUMNI")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.hasPhoto").value(false));
+                .andExpect(jsonPath("$.hasPhoto").value(true));
     }
 
     @Test

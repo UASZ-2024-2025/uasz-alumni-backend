@@ -6,7 +6,7 @@ info:
     des entreprises partenaires et des promotions académiques pour la plateforme Alumni UASZ.
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.36.0
+  version: 1.38.0
 servers:
   - url: https://api.alumni-uasz.sn/alumni-student-company-service/v1
     description: Serveur de production
@@ -32,7 +32,9 @@ paths:
       tags:
         - Students
       summary: Recherche et liste des étudiants
-      description: Permet de rechercher des étudiants par spécialité, année de promotion, compétences ou disponibilité.
+      description: |
+        Permet de rechercher des étudiants par spécialité, année de promotion, compétences ou disponibilité.
+        Un compte ENTREPRISE n'y accède qu'une fois sa fiche validée par l'administration (`isPartner`) : 403 sinon.
       operationId: searchStudents
       parameters:
         - name: query
@@ -80,6 +82,8 @@ paths:
                 $ref: "#/components/schemas/StudentPagedResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
       security:
         - bearerAuth: []
 
@@ -88,6 +92,8 @@ paths:
       tags:
         - Students
       summary: Obtenir le profil détaillé d'un étudiant
+      description: |
+        Un compte ENTREPRISE n'y accède qu'une fois sa fiche validée par l'administration (`isPartner`) : 403 sinon.
       operationId: getStudentById
       parameters:
         - $ref: "#/components/parameters/EntityId"
@@ -100,6 +106,8 @@ paths:
                 $ref: "#/components/schemas/StudentProfile"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
       security:
@@ -146,6 +154,9 @@ paths:
       tags:
         - Students
       summary: Obtenir le CV détaillé d'un étudiant
+      description: |
+        Lecture réservée à l'étudiant concerné, à l'administrateur, aux enseignants, aux Alumni et aux entreprises
+        dont la fiche est validée (`isPartner`) : 403 pour les autres (autres étudiants, entreprise non validée).
       operationId: getStudentCv
       parameters:
         - $ref: "#/components/parameters/EntityId"
@@ -158,6 +169,8 @@ paths:
                 $ref: "#/components/schemas/CvResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
       security:
@@ -167,6 +180,10 @@ paths:
       tags:
         - Students
       summary: Créer ou mettre à jour le CV d'un étudiant
+      description: |
+        Réservé à l'étudiant concerné et à l'administrateur. `template` : MODERN_BLUE, UASZ_VERT ou CLASSIC ;
+        `language` : Français ou Anglais (400 sinon). Une expérience renseignée doit avoir une entreprise et un
+        poste, et ne peut pas commencer dans le futur (400).
       operationId: updateStudentCv
       parameters:
         - $ref: "#/components/parameters/EntityId"
@@ -200,8 +217,9 @@ paths:
         - Students
       summary: Obtenir la photo du CV d'un étudiant
       description: |
-        Renvoie l'image (JPEG ou PNG) telle qu'elle a été envoyée. Réservé à l'étudiant concerné et à l'administrateur
-        (403 pour les autres rôles). `id` est l'identifiant du profil étudiant ou celui de son compte.
+        Renvoie l'image (JPEG ou PNG) telle qu'elle a été envoyée. Mêmes lecteurs que le CV : l'étudiant concerné,
+        l'administrateur, les enseignants, les Alumni et les entreprises validées (403 pour les autres).
+        `id` est l'identifiant du profil étudiant ou celui de son compte.
         404 `PHOTO_NOT_FOUND` si l'étudiant n'a pas de photo.
       operationId: getStudentCvPhoto
       parameters:
@@ -292,6 +310,9 @@ paths:
       tags:
         - Students
       summary: Télécharger le CV d'un étudiant en PDF
+      description: |
+        Mêmes lecteurs que `GET /students/{id}/cv`. Le PDF reprend l'e-mail et, s'il est renseigné, le téléphone du
+        compte de l'étudiant.
       operationId: downloadStudentCvPdf
       parameters:
         - $ref: "#/components/parameters/EntityId"
@@ -307,6 +328,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
       security:
@@ -470,11 +493,77 @@ paths:
       security:
         - bearerAuth: []
 
+  /alumni/{id}/experiences/{experienceId}:
+    put:
+      tags:
+        - Alumni
+      summary: Modifier une expérience professionnelle
+      description: |
+        Réservé au propriétaire du profil (rôle ALUMNI). Remplace tous les champs de l'expérience : pour déclarer la
+        fin d'un emploi, renvoyer l'expérience avec `isCurrent` à false et une `endDate`. Mêmes règles que l'ajout :
+        au plus une expérience courante, qui donne `currentCompany` et `currentPosition` du profil (effacés s'il
+        n'y en a plus).
+      operationId: updateAlumniExperience
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+        - $ref: "#/components/parameters/ExperienceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkExperienceRequest"
+      responses:
+        "200":
+          description: Expérience modifiée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkExperience"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
+    delete:
+      tags:
+        - Alumni
+      summary: Supprimer une expérience professionnelle
+      description: |
+        Réservé au propriétaire du profil (rôle ALUMNI). Supprimer l'expérience courante efface `currentCompany` et
+        `currentPosition` du profil.
+      operationId: deleteAlumniExperience
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+        - $ref: "#/components/parameters/ExperienceId"
+      responses:
+        "204":
+          description: Expérience supprimée
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
   /alumni/recommendations:
     post:
       tags:
         - Alumni
       summary: Recommander un candidat/étudiant auprès d'une entreprise ou opportunité
+      description: |
+        Réservé au rôle ALUMNI. `studentId` : identifiant du profil étudiant ou de son compte (400
+        `STUDENT_NOT_FOUND` s'il n'existe pas). L'entreprise doit exister et être validée (400
+        `COMPANY_NOT_VALIDATED` sinon). L'étudiant et le gestionnaire de la fiche entreprise sont notifiés ;
+        l'entreprise lit ses recommandations avec `GET /companies/me/recommendations`.
       operationId: recommendCandidate
       requestBody:
         required: true
@@ -650,6 +739,31 @@ paths:
       security:
         - bearerAuth: []
 
+  /companies/me/recommendations:
+    get:
+      tags:
+        - Companies
+      summary: Recommandations reçues par l'entreprise du compte connecté
+      description: |
+        Réservé au rôle ENTREPRISE (403 sinon). Recommandations d'étudiants faites par des Alumni auprès de la fiche
+        du compte connecté, de la plus récente à la plus ancienne. Liste vide tant que le compte n'a pas de fiche.
+      operationId: getMyCompanyRecommendations
+      responses:
+        "200":
+          description: Recommandations reçues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReceivedRecommendation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+
   /companies/{id}:
     get:
       tags:
@@ -811,6 +925,69 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      security:
+        - bearerAuth: []
+
+  /promotions/{id}:
+    put:
+      tags:
+        - Promotions
+      summary: Modifier une promotion
+      description: |
+        Réservé aux administrateurs. Mêmes règles que la création (année entre 1990 et 2100, spécialité non vide,
+        unicité année + spécialité sans tenir compte de la casse). Les diplômés suivent : ce sont les Alumni de la
+        nouvelle année et de la nouvelle spécialité.
+      operationId: updatePromotion
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PromotionCreateRequest"
+      responses:
+        "200":
+          description: Promotion modifiée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Promotion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Une promotion existe déjà pour cette année et cette spécialité
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        - bearerAuth: []
+
+    delete:
+      tags:
+        - Promotions
+      summary: Supprimer une promotion
+      description: |
+        Réservé aux administrateurs. Les profils Alumni ne sont pas touchés : seule la promotion disparaît de la liste.
+      operationId: deletePromotion
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      responses:
+        "204":
+          description: Promotion supprimée
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
       security:
         - bearerAuth: []
 
@@ -993,6 +1170,13 @@ components:
       schema:
         type: string
         format: uuid
+    ExperienceId:
+      name: experienceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
 
   schemas:
     AvailabilityStatus:
@@ -1109,7 +1293,7 @@ components:
         hasPhoto:
           type: boolean
           description: |
-            Vrai si l'étudiant a une photo que l'appelant peut lire (lui-même ou un administrateur) ;
+            Vrai si l'étudiant a une photo que l'appelant peut lire (mêmes lecteurs que le CV) ;
             elle se lit avec `GET /students/{id}/cv/photo`.
 
     CvRequest:
@@ -1223,14 +1407,13 @@ components:
 
     AlumniProfileUpdateRequest:
       type: object
+      description: |
+        L'entreprise et le poste actuels ne se saisissent pas ici : ils viennent de l'expérience courante du parcours
+        (`/alumni/{id}/experiences`). `graduationYear` est compris entre 1900 et l'année en cours (400 sinon).
       properties:
         graduationYear:
           type: integer
         specialty:
-          type: string
-        currentCompany:
-          type: string
-        currentPosition:
           type: string
         linkedinUrl:
           type: string
@@ -1309,6 +1492,38 @@ components:
         companyId:
           type: string
           format: uuid
+        comments:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ReceivedRecommendation:
+      type: object
+      description: Recommandation d'un étudiant reçue par une entreprise, avec les noms à afficher.
+      required:
+        - id
+        - studentId
+        - recommenderId
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+          description: Identifiant du profil étudiant (`GET /students/{id}`)
+        studentName:
+          type: string
+        studentSpecialty:
+          type: string
+        recommenderId:
+          type: string
+          format: uuid
+          description: Identifiant du compte de l'Alumni qui recommande
+        recommenderName:
+          type: string
         comments:
           type: string
         createdAt:

@@ -82,27 +82,24 @@ class AuthControllerRegisterWebTest {
     @MockitoBean JwtService jwtService;
 
     @Test
-    void register_returns201() throws Exception {
+    void register_returns202() throws Exception {
         when(users.existsByEmail("awa.diop@uasz.sn")).thenReturn(false);
         when(passwordEncoder.encode("motdepasse1")).thenReturn("HASH");
         when(users.saveAndFlush(any(UserAccount.class))).thenAnswer(inv -> inv.getArgument(0));
 
         send(body("Diop", "Awa", "awa.diop@uasz.sn", "motdepasse1", "ALUMNI"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.email").value("awa.diop@uasz.sn"))
-                .andExpect(jsonPath("$.status").value("EN_ATTENTE"))
-                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.message").exists())
+                .andExpect(jsonPath("$.email").doesNotExist());
     }
 
     @Test
-    void register_returns409WhenEmailAlreadyUsed() throws Exception {
+    void register_alreadyUsedEmail_givesTheSame202() throws Exception {
         when(users.existsByEmail("awa.diop@uasz.sn")).thenReturn(true);
 
         send(body("Diop", "Awa", "awa.diop@uasz.sn", "motdepasse1", "ALUMNI"))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("EMAIL_ALREADY_USED"))
-                .andExpect(jsonPath("$.message").value("Cette adresse email est déjà utilisée."))
-                .andExpect(jsonPath("$.timestamp").exists());
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.code").doesNotExist());
     }
 
     @Test

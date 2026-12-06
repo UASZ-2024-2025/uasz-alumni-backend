@@ -1,6 +1,7 @@
 package com.uasz.alumni.user.controller;
 
 import com.uasz.alumni.user.service.CompanyLinkService;
+import com.uasz.alumni.user.service.UserService;
 import com.uasz.alumni.user.spi.api.InternalApi;
 import com.uasz.alumni.user.spi.model.User;
 import com.uasz.alumni.user.spi.model.UserCompanyLinkRequest;
@@ -17,9 +18,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class InternalController implements InternalApi {
 
     private final CompanyLinkService links;
+    private final UserService users;
 
-    public InternalController(CompanyLinkService links) {
+    public InternalController(CompanyLinkService links, UserService users) {
         this.links = links;
+        this.users = users;
+    }
+
+    /** Compte lu par un autre service (téléphone du CV en PDF, destinataire d'un message), ALUM-271. */
+    @Override
+    public ResponseEntity<User> getUserForService(UUID id) {
+        return ResponseEntity.ok(UserMapper.toApi(users.getForService(id)));
     }
 
     @Override

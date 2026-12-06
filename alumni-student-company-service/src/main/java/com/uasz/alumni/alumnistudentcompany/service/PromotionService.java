@@ -43,18 +43,8 @@ public class PromotionService {
     @Transactional
     public Promotion create(PromotionCreateRequest request) {
         Integer year = request.getAcademicYear();
-        String specialty = request.getSpecialty() == null ? "" : request.getSpecialty().trim();
-        if (year == null || year < MIN_YEAR || year > MAX_YEAR) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_ACADEMIC_YEAR",
-                    "L'année académique doit être comprise entre " + MIN_YEAR + " et " + MAX_YEAR + ".");
-        }
-        if (specialty.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SPECIALTY", "La spécialité est obligatoire.");
-        }
-        if (specialty.length() > SPECIALTY_MAX) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SPECIALTY",
-                    "La spécialité ne doit pas dépasser " + SPECIALTY_MAX + " caractères.");
-        }
+        String specialty = validSpecialty(request);
+        validateYear(year);
         if (promotions.existsByAcademicYearAndSpecialtyIgnoreCase(year, specialty)) {
             throw duplicate(year, specialty);
         }
@@ -66,10 +56,58 @@ public class PromotionService {
         }
     }
 
+    /** Mêmes règles que la création ; garder la même année et la même spécialité n'est pas un doublon. */
+    @Transactional
+    public Promotion update(UUID promotionId, PromotionCreateRequest request) {
+        PromotionEntity promotion = find(promotionId);
+        Integer year = request.getAcademicYear();
+        String specialty = validSpecialty(request);
+        validateYear(year);
+        boolean same = year.equals(promotion.getAcademicYear()) && specialty.equalsIgnoreCase(promotion.getSpecialty());
+        if (!same && promotions.existsByAcademicYearAndSpecialtyIgnoreCase(year, specialty)) {
+            throw duplicate(year, specialty);
+        }
+        promotion.update(year, specialty);
+        try {
+            return toDto(promotions.saveAndFlush(promotion));
+        } catch (DataIntegrityViolationException e) {
+            throw duplicate(year, specialty);
+        }
+    }
+
+    /** Les Alumni ne sont pas touchés : seule la promotion disparaît de la liste. */
+    @Transactional
+    public void delete(UUID promotionId) {
+        promotions.delete(find(promotionId));
+    }
+
+    private PromotionEntity find(UUID promotionId) {
+        return promotions.findById(promotionId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PROMOTION_NOT_FOUND", "Promotion introuvable."));
+    }
+
+    private static void validateYear(Integer year) {
+        if (year == null || year < MIN_YEAR || year > MAX_YEAR) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_ACADEMIC_YEAR",
+                    "L'année académique doit être comprise entre " + MIN_YEAR + " et " + MAX_YEAR + ".");
+        }
+    }
+
+    private static String validSpecialty(PromotionCreateRequest request) {
+        String specialty = request.getSpecialty() == null ? "" : request.getSpecialty().trim();
+        if (specialty.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SPECIALTY", "La spécialité est obligatoire.");
+        }
+        if (specialty.length() > SPECIALTY_MAX) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SPECIALTY",
+                    "La spécialité ne doit pas dépasser " + SPECIALTY_MAX + " caractères.");
+        }
+        return specialty;
+    }
+
     @Transactional(readOnly = true)
     public List<StudentProfile> graduates(UUID promotionId) {
-        PromotionEntity promotion = promotions.findById(promotionId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PROMOTION_NOT_FOUND", "Promotion introuvable."));
+        PromotionEntity promotion = find(promotionId);
         return alumni.findByGraduationYearAndSpecialtyIgnoreCaseOrderByLastNameAscFirstNameAsc(
                         promotion.getAcademicYear(), promotion.getSpecialty())
                 .stream().map(PromotionService::toGraduate).toList();

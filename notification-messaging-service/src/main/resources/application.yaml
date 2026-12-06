@@ -59,6 +59,14 @@ jwt:
 # Jetons de service acceptés sur POST /notifications/send (ADR-0010) : émetteur interne, audience = ce service
 service-token:
   issuer: alumni-uasz-internal
+  # durée de vie des jetons émis par ce service (appels vers user-service, ALUM-271)
+  ttl: 5m
+
+# Client de user-service : vérification du destinataire d'un message privé (ALUM-271). Fail-open.
+user-service:
+  base-url: ${USER_SERVICE_URL:http://localhost:8081/v1}
+  connect-timeout: 2s
+  read-timeout: 3s
 
 # Pièces jointes des messages (ALUM-261). CLOUDINARY_URL vide : pièces jointes désactivées (enabled=false),
 # le reste de la messagerie fonctionne. Format : cloudinary://<api_key>:<api_secret>@<cloud_name>

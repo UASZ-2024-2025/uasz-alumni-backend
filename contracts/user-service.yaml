@@ -5,7 +5,7 @@ info:
     Microservice de gestion des utilisateurs et de l'authentification pour la plateforme de gestion des Alumni du Master Informatique (UASZ).
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.5.1
+  version: 1.38.0
 servers:
   - url: https://api.alumni-uasz.sn/user-service/v1
     description: Serveur de production
@@ -28,6 +28,12 @@ paths:
       tags:
         - Auth
       summary: Inscription d'un nouvel utilisateur
+      description: |
+        Réponse volontairement générique, comme pour `forgot-password`, pour ne pas révéler quelles adresses ont
+        un compte : 202 dans tous les cas. Adresse libre : le compte est créé (statut EN_ATTENTE) et un lien de
+        confirmation est envoyé. Adresse déjà utilisée : rien n'est créé, et un e-mail prévient le titulaire qu'il
+        a déjà un compte. Un compte ENSEIGNANT reste ensuite EN_ATTENTE après la confirmation de l'e-mail, jusqu'à
+        sa validation par un administrateur.
       operationId: registerUser
       security: []
       requestBody:
@@ -37,20 +43,14 @@ paths:
               $ref: "#/components/schemas/RegisterRequest"
         required: true
       responses:
-        "201":
-          description: "Compte créé avec succès (statut en_attente, email de confirmation envoyé)"
+        "202":
+          description: Demande enregistrée ; la suite est envoyée par e-mail
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/User"
+                $ref: "#/components/schemas/MessageResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
-        "409":
-          description: Email déjà utilisé
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "429":
@@ -84,7 +84,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
-          description: Compte non activé ou suspendu
+          description: |
+            Compte non activé (`ACCOUNT_NOT_ACTIVATED`), en attente de validation par un administrateur
+            (`ACCOUNT_PENDING_APPROVAL`, e-mail confirmé) ou suspendu
           content:
             application/json:
               schema:
@@ -222,6 +224,9 @@ paths:
       tags:
         - Auth
       summary: Confirmation de l'adresse email (activation du compte)
+      description: |
+        Active le compte. Exception : un compte ENSEIGNANT reste EN_ATTENTE, e-mail confirmé, jusqu'à sa
+        validation par un administrateur (`PATCH /users/{id}/status`).
       operationId: confirmEmail
       security: []
       requestBody:
@@ -352,6 +357,13 @@ paths:
             default: 20
             minimum: 1
             maximum: 100
+        - name: query
+          in: query
+          description: Recherche sur le prénom, le nom ou l'e-mail (sans tenir compte de la casse)
+          required: false
+          schema:
+            type: string
+            maxLength: 100
       responses:
         "200":
           description: Liste paginée des utilisateurs
@@ -542,6 +554,37 @@ paths:
           $ref: "#/components/responses/Conflict"
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
+      security:
+        - bearerAuth: []
+  /internal/users/{id}:
+    get:
+      tags:
+        - Internal
+      summary: Lire un compte utilisateur (usage interne)
+      description: |
+        Réservé aux jetons de service (rôle SERVICE). Utilisé par notification-messaging-service pour vérifier
+        qu'un destinataire existe, et par alumni-student-company-service pour le téléphone du CV en PDF.
+      operationId: getUserForService
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Compte trouvé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
       security:
         - bearerAuth: []
   /internal/users/{id}/company:

@@ -149,9 +149,13 @@ log "écriture de $ROOT/demo.env (profils : $PROFILES)"
     echo "UPSTREAM_NOTIFICATION=$B_HOST:8085"
     # vm-a : non-lus de la messagerie (synthèse d'accueil Alumni, ALUM-246) lus sur vm-b par l'IP privée
     echo "NOTIFICATION_SERVICE_URL=http://$B_HOST:8085/notification-messaging-service/v1"
+    # vm-a : renommage d'une entreprise reporté sur ses offres (ALUM-271)
+    echo "JOB_OFFER_SERVICE_URL=http://$B_HOST:8083/job-offer-service/v1"
   fi
   # vm-b : fiches entreprises lues sur vm-a par l'IP privée (le nom du conteneur n'existe que sur vm-a)
   [ "$ROLE" != vm-b ] || echo "STUDENT_COMPANY_SERVICE_URL=http://$DB_HOST:8082/alumni-student-company-service/v1"
+  # vm-b : destinataires des messages vérifiés auprès de user-service, sur vm-a (ALUM-271)
+  [ "$ROLE" != vm-b ] || echo "USER_SERVICE_URL=http://$DB_HOST:8081/user-service/v1"
   [ -z "$BUCKET" ] || echo "BACKUP_BUCKET=$BUCKET"
   [ -z "${AWS_DEFAULT_REGION:-}" ] || echo "AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION"
   # SMTP réel facultatif, relu par deploy.sh sur les deux machines : user-service (vm-a) et les e-mails de

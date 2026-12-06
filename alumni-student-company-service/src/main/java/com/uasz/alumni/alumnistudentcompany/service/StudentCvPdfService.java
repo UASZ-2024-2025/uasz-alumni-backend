@@ -48,10 +48,12 @@ public class StudentCvPdfService {
 
     private final StudentCvService cvService;
     private final StudentProfileRepository students;
+    private final UserServiceClient users;
 
-    public StudentCvPdfService(StudentCvService cvService, StudentProfileRepository students) {
+    public StudentCvPdfService(StudentCvService cvService, StudentProfileRepository students, UserServiceClient users) {
         this.cvService = cvService;
         this.students = students;
+        this.users = users;
     }
 
     public record CvPdf(String fileName, ByteArrayResource content) {
@@ -88,7 +90,9 @@ public class StudentCvPdfService {
         CvResponse cv = cvService.get(id); // 404 si l'étudiant ou son CV n'existe pas
         StudentProfileEntity student = students.findById(cv.getStudentId()).orElseThrow();
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            new Renderer(document, Template.of(cv.getTemplate())).render(cv, student);
+            // téléphone du compte (user-service), comme dans l'aperçu ; absent si le service ne répond pas
+            String phone = users.findPhone(student.getUserId()).orElse(null);
+            new Renderer(document, Template.of(cv.getTemplate()), phone).render(cv, student);
             document.save(out);
             return new CvPdf(fileName(student), new ByteArrayResource(out.toByteArray()));
         } catch (IOException e) {
@@ -125,10 +129,12 @@ public class StudentCvPdfService {
         private final List<PDPageContentStream> pages = new ArrayList<>();
         private final Column side = new Column(MARGIN, SIDEBAR - 2 * MARGIN);
         private final Column main = new Column(SIDEBAR + MARGIN, PAGE_WIDTH - SIDEBAR - 2 * MARGIN);
+        private final String phone;
 
-        private Renderer(PDDocument document, Template template) {
+        private Renderer(PDDocument document, Template template, String phone) {
             this.document = document;
             this.template = template;
+            this.phone = phone;
             this.regular = new PDType1Font(template.serif ? FontName.TIMES_ROMAN : FontName.HELVETICA);
             this.bold = new PDType1Font(template.serif ? FontName.TIMES_BOLD : FontName.HELVETICA_BOLD);
             this.italic = new PDType1Font(template.serif ? FontName.TIMES_ITALIC : FontName.HELVETICA_OBLIQUE);
@@ -178,6 +184,9 @@ public class StudentCvPdfService {
             Color text = template.filledSidebar ? Color.WHITE : INK;
             heading(side, "Contact", text);
             write(side, student.getEmail(), regular, 9, text);
+            if (phone != null && !phone.isBlank()) {
+                write(side, phone, regular, 9, text);
+            }
             if (!cv.getSkills().isEmpty()) {
                 heading(side, english ? "Skills" : "Compétences", text);
                 for (String skill : cv.getSkills()) {

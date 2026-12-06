@@ -63,7 +63,7 @@ class StudentCvPdfApiIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"MODERN_BLUE", "UASZ_VERT", "CLASSIC", "INCONNU"})
+    @ValueSource(strings = {"MODERN_BLUE", "UASZ_VERT", "CLASSIC"})
     void cvIsDownloadedAsPdf(String template) throws Exception {
         save("Developpeuse Java", template);
 
@@ -86,7 +86,7 @@ class StudentCvPdfApiIntegrationTest {
 
         mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(aminata.getUserId(), "ETUDIANT")))
                 .andExpect(jsonPath("$.fileUrl").value(path));
-        byte[] pdf = mvc.perform(get("/v1" + path).with(as(UUID.randomUUID(), "ENTREPRISE")))
+        byte[] pdf = mvc.perform(get("/v1" + path).with(as(UUID.randomUUID(), "ENSEIGNANT")))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
 
@@ -95,7 +95,7 @@ class StudentCvPdfApiIntegrationTest {
 
     @Test
     void longCvWithUnsupportedCharactersSpansSeveralPages() throws Exception {
-        String experience = "{\"companyName\":\"Entreprise\",\"description\":\"" + "Mission 😀 ".repeat(150) + "\"}";
+        String experience = "{\"companyName\":\"Entreprise\",\"position\":\"Stagiaire\",\"description\":\"" + "Mission 😀 ".repeat(150) + "\"}";
         mvc.perform(put("/v1/students/{id}/cv", aminata.getId())
                         .with(as(aminata.getUserId(), "ETUDIANT"))
                         .contentType(MediaType.APPLICATION_JSON)

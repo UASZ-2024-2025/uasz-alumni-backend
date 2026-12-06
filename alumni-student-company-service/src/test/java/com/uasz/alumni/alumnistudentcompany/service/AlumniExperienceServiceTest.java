@@ -99,6 +99,65 @@ class AlumniExperienceServiceTest {
     }
 
     @Test
+    void terminerLEmploiActuelEffaceLePosteDuProfil() {
+        Experience actuelle = new Experience(alumni.getId(), "Atos", "Architecte", LocalDate.of(2022, 1, 1), null, true, null);
+        alumni.updateCurrentJob("Atos", "Architecte");
+        when(experienceRepository.findByIdAndAlumniId(actuelle.getId(), alumni.getId())).thenReturn(Optional.of(actuelle));
+
+        Experience modifiee = service.updateExperience(alumni.getId(), actuelle.getId(),
+                request("Atos", "Architecte", LocalDate.of(2022, 1, 1)).isCurrent(false).endDate(LocalDate.of(2025, 6, 30)),
+                owner);
+
+        assertFalse(modifiee.isCurrent());
+        assertEquals(LocalDate.of(2025, 6, 30), modifiee.getEndDate());
+        assertNull(alumni.getCurrentCompany());
+        assertNull(alumni.getCurrentPosition());
+    }
+
+    @Test
+    void rendreUneExperienceCouranteMetAJourLePosteEtRetireLAncienne() {
+        Experience ancienne = new Experience(alumni.getId(), "Sonatel", "Dev", LocalDate.of(2020, 1, 1), null, true, null);
+        Experience autre = new Experience(alumni.getId(), "Atos", "Architecte", LocalDate.of(2024, 1, 1), null, false, null);
+        when(experienceRepository.findByIdAndAlumniId(autre.getId(), alumni.getId())).thenReturn(Optional.of(autre));
+        when(experienceRepository.findByAlumniIdAndCurrentTrue(alumni.getId())).thenReturn(List.of(ancienne));
+
+        service.updateExperience(alumni.getId(), autre.getId(),
+                request("Atos", "Architecte", LocalDate.of(2024, 1, 1)).isCurrent(true), owner);
+
+        assertFalse(ancienne.isCurrent());
+        assertTrue(autre.isCurrent());
+        assertEquals("Atos", alumni.getCurrentCompany());
+    }
+
+    @Test
+    void supprimerLExperienceCouranteEffaceLePoste() {
+        Experience actuelle = new Experience(alumni.getId(), "Atos", "Architecte", LocalDate.of(2022, 1, 1), null, true, null);
+        alumni.updateCurrentJob("Atos", "Architecte");
+        when(experienceRepository.findByIdAndAlumniId(actuelle.getId(), alumni.getId())).thenReturn(Optional.of(actuelle));
+
+        service.deleteExperience(alumni.getId(), actuelle.getId(), owner);
+
+        verify(experienceRepository).delete(actuelle);
+        assertNull(alumni.getCurrentCompany());
+    }
+
+    @Test
+    void uneExperienceDUnAutreAlumniEstIntrouvable() {
+        UUID inconnue = UUID.randomUUID();
+        when(experienceRepository.findByIdAndAlumniId(inconnue, alumni.getId())).thenReturn(Optional.empty());
+
+        ApiException ex = assertThrows(ApiException.class, () -> service.deleteExperience(alumni.getId(), inconnue, owner));
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
+    }
+
+    @Test
+    void seulLeProprietaireModifieSonParcours() {
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.deleteExperience(alumni.getId(), UUID.randomUUID(), UUID.randomUUID()));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+    }
+
+    @Test
     void uneExperienceCouranteAvecDateDeFinEstRefusee() {
         WorkExperienceRequest req = request("Atos", "Architecte", LocalDate.of(2024, 1, 1))
                 .isCurrent(true).endDate(LocalDate.of(2024, 12, 31));

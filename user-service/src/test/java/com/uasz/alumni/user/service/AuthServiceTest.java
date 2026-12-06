@@ -174,6 +174,18 @@ class AuthServiceTest {
     }
 
     @Test
+    void login_teacherWithConfirmedAddress_waitsForApproval() {
+        UserAccount teacher = account(ID, EMAIL, RoleName.ENSEIGNANT, UserStatus.EN_ATTENTE);
+        teacher.verifyEmail(java.time.Instant.now());
+        givenUser(teacher);
+        when(encoder.matches("motdepasse1", "HASH")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.login(EMAIL, "motdepasse1"))
+                .isInstanceOf(com.uasz.alumni.user.exceptions.AccountPendingApprovalException.class);
+        verifyNoInteractions(refreshTokens, jwt);
+    }
+
+    @Test
     void login_pendingAccount_withCorrectPassword_isNotActivated() {
         givenUser(account(ID, EMAIL, RoleName.ALUMNI, UserStatus.EN_ATTENTE));
         when(encoder.matches("motdepasse1", "HASH")).thenReturn(true);

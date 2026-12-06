@@ -51,10 +51,19 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public Page<UserAccount> list(RoleName role, UserStatus status, Integer page, Integer size) {
+        return list(role, status, null, page, size);
+    }
+
+    /** {@code query} : texte cherché dans le nom, le prénom et l'email, sans tenir compte de la casse (ALUM-271). */
+    public Page<UserAccount> list(RoleName role, UserStatus status, String query, Integer page, Integer size) {
         Pageable pageable = PageRequest.of(
                 page == null ? 0 : Math.max(page, 0),
                 size == null ? 20 : Math.min(Math.max(size, 1), 100),
                 Sort.by(Sort.Direction.DESC, "createdAt"));
+        String text = query == null ? "" : query.trim().replace("%", "").replace("_", "");
+        if (!text.isEmpty()) {
+            return users.search(role, status, "%" + text.toLowerCase(java.util.Locale.ROOT) + "%", pageable);
+        }
         if (role != null && status != null) {
             return users.findByRoleAndStatus(role, status, pageable);
         }
@@ -65,6 +74,12 @@ public class UserService {
             return users.findByStatus(status, pageable);
         }
         return users.findAll(pageable);
+    }
+
+    /** Lecture par un autre microservice (route /internal, jeton de service vérifié par SecurityConfig). */
+    @Transactional(readOnly = true)
+    public UserAccount getForService(UUID id) {
+        return load(id);
     }
 
     @Transactional(readOnly = true)

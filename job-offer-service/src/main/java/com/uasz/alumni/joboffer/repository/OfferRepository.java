@@ -18,6 +18,11 @@ public interface OfferRepository extends JpaRepository<Offer, UUID>, JpaSpecific
     int closeExpired(@Param("today") LocalDate today, @Param("open") OfferStatus open,
                      @Param("closed") OfferStatus closed);
 
+    /** Nouveau nom d'une entreprise reporté sur toutes ses offres (ALUM-271). */
+    @Modifying
+    @Query("update Offer o set o.companyName = :name where o.companyId = :companyId")
+    int renameCompany(@Param("companyId") UUID companyId, @Param("name") String name);
+
     default int closeExpired(LocalDate today) {
         return closeExpired(today, OfferStatus.OPEN, OfferStatus.CLOSED);
     }

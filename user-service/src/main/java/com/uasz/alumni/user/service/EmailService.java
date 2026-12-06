@@ -13,4 +13,7 @@ public interface EmailService {
     void sendAccountInvitationEmail(String to, String firstName, String token, Duration ttl);
 
     void sendPasswordChangedNotice(String to, String firstName);
+
+    /** Inscription avec une adresse qui a déjà un compte (ALUM-271) : on prévient son titulaire. */
+    void sendAccountAlreadyExistsEmail(String to, String firstName);
 }

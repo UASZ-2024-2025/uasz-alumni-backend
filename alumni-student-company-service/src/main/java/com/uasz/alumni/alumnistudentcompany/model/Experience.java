@@ -54,6 +54,17 @@ public class Experience {
         this.createdAt = OffsetDateTime.now();
     }
 
+    /** Remplace tous les champs (PUT) ; la règle « une seule courante » est appliquée par le service. */
+    public void update(String companyName, String position, LocalDate startDate, LocalDate endDate,
+                       boolean current, String description) {
+        this.companyName = companyName;
+        this.position = position;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.current = current;
+        this.description = description;
+    }
+
     /** Retire le statut courant lorsqu'une nouvelle expérience courante est ajoutée. */
     public void unmarkCurrent() {
         this.current = false;

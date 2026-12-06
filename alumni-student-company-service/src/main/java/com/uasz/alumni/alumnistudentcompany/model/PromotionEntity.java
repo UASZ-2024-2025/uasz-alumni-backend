@@ -46,6 +46,12 @@ public class PromotionEntity {
         }
     }
 
+    /** Nouvelle année et/ou spécialité (ALUM-271) : les diplômés suivent, ils sont recalculés à la lecture. */
+    public void update(Integer academicYear, String specialty) {
+        this.academicYear = academicYear;
+        this.specialty = specialty;
+    }
+
     public UUID getId() { return id; }
     public Integer getAcademicYear() { return academicYear; }
     public String getSpecialty() { return specialty; }

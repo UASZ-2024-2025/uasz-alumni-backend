@@ -6,7 +6,7 @@ info:
     du dépôt et suivi des candidatures et des propositions directes d'opportunités.
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.35.0
+  version: 1.38.0
 servers:
   - url: https://api.alumni-uasz.sn/job-offer-service/v1
     description: Serveur de production
@@ -23,6 +23,10 @@ tags:
     description: Synthèse de la page d'accueil d'une entreprise
   - name: StudentHome
     description: Synthèse de la page d'accueil de l'étudiant connecté
+  - name: Internal
+    description: |
+      Opérations réservées aux autres microservices (jeton de service, rôle SERVICE, voir ADR-0010).
+      Elles ne sont pas exposées au frontend.
 
 paths:
   /offers:
@@ -141,6 +145,9 @@ paths:
       tags:
         - Offers
       summary: Obtenir les détails d'une offre
+      description: |
+        Une offre ouverte est publique. Une offre clôturée ou archivée reste lisible par son auteur, l'administrateur
+        et les étudiants qui y ont postulé ou à qui elle a été proposée (avec leur jeton) ; 404 pour les autres.
       operationId: getOfferById
       security: []
       parameters:
@@ -362,6 +369,32 @@ paths:
       security:
         - bearerAuth: []
 
+  /applications/{id}:
+    delete:
+      tags:
+        - Applications
+      summary: Retirer sa candidature (par l'étudiant)
+      description: |
+        Réservé à l'étudiant auteur de la candidature (403 sinon). Possible tant qu'aucune décision n'est prise
+        (SUBMITTED, UNDER_REVIEW ou SHORTLISTED) : 400 `APPLICATION_DECIDED` sinon. La candidature est supprimée ;
+        l'étudiant peut postuler de nouveau tant que l'offre est ouverte.
+      operationId: withdrawApplication
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      responses:
+        "204":
+          description: Candidature retirée
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
   /applications/{id}/status:
     patch:
       tags:
@@ -470,6 +503,9 @@ paths:
       tags:
         - Proposals
       summary: Proposer directement une offre à un étudiant (par un Alumni ou Entreprise)
+      description: |
+        Une entreprise propose ses propres offres ; un Alumni peut proposer toute offre ouverte (il la recommande à
+        l'étudiant) ; l'administrateur, toute offre. 409 `STUDENT_ALREADY_APPLIED` si l'étudiant a déjà postulé.
       operationId: createProposal
       requestBody:
         required: true
@@ -493,7 +529,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
-          description: Appelant étudiant, ou ni auteur de l'offre ni administrateur
+          description: Appelant étudiant, ou entreprise qui n'est pas l'auteur de l'offre
           content:
             application/json:
               schema:
@@ -505,7 +541,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Une proposition en attente existe déjà pour cet étudiant sur cette offre
+          description: Une proposition en attente existe déjà pour cet étudiant sur cette offre, ou il y a déjà postulé
           content:
             application/json:
               schema:
@@ -524,6 +560,10 @@ paths:
       tags:
         - Proposals
       summary: Accepter ou refuser une proposition d'offre (par l'étudiant)
+      description: |
+        Accepter une proposition dépose la candidature de l'étudiant sur l'offre (statut SUBMITTED, sans lettre),
+        que l'auteur de l'offre reçoit comme toute candidature. Si l'étudiant a déjà postulé, rien n'est créé en plus.
+        400 `OFFER_NOT_OPEN` si l'offre n'accepte plus de candidatures.
       operationId: updateProposalStatus
       parameters:
         - $ref: "#/components/parameters/EntityId"
@@ -556,6 +596,35 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
+  /internal/companies/{id}/offers:
+    put:
+      tags:
+        - Internal
+      summary: Reporter le nouveau nom d'une entreprise sur ses offres
+      description: |
+        Réservé aux jetons de service (rôle SERVICE). Appelé par alumni-student-company-service quand une fiche
+        entreprise est renommée : `companyName` de toutes ses offres prend la nouvelle valeur.
+      operationId: renameCompanyOffers
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompanyRenameRequest"
+      responses:
+        "204":
+          description: Offres mises à jour
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
       security:
         - bearerAuth: []
 
@@ -612,6 +681,15 @@ components:
         - OPEN
         - CLOSED
         - ARCHIVED
+
+    CompanyRenameRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 255
 
     ApplicationStatus:
       type: string

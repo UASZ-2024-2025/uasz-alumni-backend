@@ -31,17 +31,21 @@ public class StudentCvPhotoService {
     private final StudentProfileRepository students;
     private final StudentCvPhotoRepository photos;
     private final CurrentUserProvider currentUserProvider;
+    private final StudentReadAccess readAccess;
 
     public StudentCvPhotoService(StudentProfileRepository students, StudentCvPhotoRepository photos,
-            CurrentUserProvider currentUserProvider) {
+            CurrentUserProvider currentUserProvider, StudentReadAccess readAccess) {
         this.students = students;
         this.photos = photos;
         this.currentUserProvider = currentUserProvider;
+        this.readAccess = readAccess;
     }
 
+    /** Lecture : mêmes lecteurs que le CV (ALUM-271), puisque la photo y apparaît. */
     @Transactional(readOnly = true)
     public StudentCvPhotoEntity get(UUID id) {
-        StudentProfileEntity student = findOwnedStudent(id);
+        StudentProfileEntity student = findStudent(id);
+        readAccess.requireCvReader(student, currentUserProvider.require());
         return photos.findById(student.getId()).orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, "PHOTO_NOT_FOUND", "Cet étudiant n'a pas de photo"));
     }
@@ -72,13 +76,10 @@ public class StudentCvPhotoService {
         photos.findById(student.getId()).ifPresent(photos::delete);
     }
 
-    /**
-     * Pour {@code CvResponse.hasPhoto} : vrai si l'étudiant a une photo et que l'appelant peut la lire. Un recruteur
-     * ou un Alumni qui consulte le CV voit donc {@code false} et n'essaie pas de la charger.
-     */
+    /** Pour {@code CvResponse.hasPhoto} : vrai si l'étudiant a une photo et que l'appelant peut la lire. */
     @Transactional(readOnly = true)
     public boolean visibleTo(StudentProfileEntity student, AuthenticatedUser user) {
-        return canAccess(student, user) && photos.existsById(student.getId());
+        return readAccess.canReadCv(student, user) && photos.existsById(student.getId());
     }
 
     /** Type MIME d'après la signature du fichier, ou {@code null} si ce n'est ni un JPEG ni un PNG. */
@@ -108,9 +109,14 @@ public class StudentCvPhotoService {
         return ROLE_ADMIN.equals(user.role()) || user.id().equals(student.getUserId());
     }
 
-    private StudentProfileEntity findOwnedStudent(UUID id) {
-        StudentProfileEntity student = students.findById(id).or(() -> students.findByUserId(id)).orElseThrow(() ->
+    private StudentProfileEntity findStudent(UUID id) {
+        return students.findById(id).or(() -> students.findByUserId(id)).orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, "STUDENT_NOT_FOUND", "Profil étudiant introuvable : " + id));
+    }
+
+    /** Écriture (ajout, remplacement, suppression) : l'étudiant lui-même ou un administrateur. */
+    private StudentProfileEntity findOwnedStudent(UUID id) {
+        StudentProfileEntity student = findStudent(id);
         if (!canAccess(student, currentUserProvider.require())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
                     "Seul l'étudiant concerné ou un administrateur peut accéder à cette photo");

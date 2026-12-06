@@ -1,5 +1,55 @@
 # Journal des modifications des contrats OpenAPI
 
+## 1.38.0 (correctifs du rapport de tests de la démo, ALUM-271)
+
+Évolution **incompatible** sur deux points, signalés ci-dessous : `registerUser` répond 202 au lieu de 201, et
+`AlumniProfileUpdateRequest` perd `currentCompany` et `currentPosition` (ils étaient ignorés).
+
+### alumni-student-company-service
+- **Ajout** de `PUT` et `DELETE /alumni/{id}/experiences/{experienceId}` (`updateAlumniExperience`,
+  `deleteAlumniExperience`) : un Alumni modifie, termine ou supprime une expérience ; le poste actuel du profil suit.
+- **Incompatible** : `AlumniProfileUpdateRequest` perd `currentCompany` et `currentPosition`, qui viennent de
+  l'expérience courante. `graduationYear` ne peut plus dépasser l'année en cours.
+- **Ajout** de `GET /companies/me/recommendations` (`getMyCompanyRecommendations`) et du schéma
+  `ReceivedRecommendation` : l'entreprise lit les recommandations reçues.
+- `recommendCandidate` : étudiant inconnu ou entreprise non validée → 400 ; l'entreprise est aussi notifiée.
+- **Ajout** de `PUT` et `DELETE /promotions/{id}` (`updatePromotion`, `deletePromotion`), réservés à l'administrateur.
+- CV, PDF et photo : lisibles par l'étudiant, l'administrateur, les enseignants, les Alumni et les entreprises
+  validées (403 sinon) ; le PDF reprend le téléphone du compte.
+- `updateStudentCv` : modèle et langue contrôlés, expérience sans entreprise ou commençant dans le futur refusée.
+- `searchStudents` et `getStudentById` : 403 pour une entreprise dont la fiche n'est pas validée.
+- `info.version` passe de 1.36.0 à **1.38.0**.
+
+### job-offer-service
+- **Ajout** de `DELETE /applications/{id}` (`withdrawApplication`) : l'étudiant retire sa candidature tant
+  qu'aucune décision n'est prise.
+- `getOfferById` : une offre clôturée reste lisible par les étudiants qui y ont postulé ou à qui elle a été proposée.
+- `createProposal` : un Alumni peut proposer toute offre ouverte ; 409 si l'étudiant a déjà postulé.
+- `updateProposalStatus` : accepter une proposition dépose la candidature.
+- **Ajout** du tag `Internal`, de `PUT /internal/companies/{id}/offers` (`renameCompanyOffers`) et du schéma
+  `CompanyRenameRequest` : le nouveau nom d'une entreprise est reporté sur ses offres.
+- `info.version` passe de 1.35.0 à **1.38.0**.
+
+### user-service
+- **Incompatible** : `registerUser` répond toujours 202 (`MessageResponse`), que l'adresse soit libre ou non ;
+  le 409 disparaît (l'adresse déjà utilisée reçoit un e-mail).
+- Un compte ENSEIGNANT reste EN_ATTENTE après la confirmation de son e-mail, jusqu'à la validation d'un
+  administrateur ; `loginUser` répond alors 403 `ACCOUNT_PENDING_APPROVAL`.
+- `listUsers` : nouveau paramètre `query` (prénom, nom ou e-mail), placé en dernier.
+- **Ajout** de `GET /internal/users/{id}` (`getUserForService`), réservé aux jetons de service.
+- `info.version` passe de 1.5.1 à **1.38.0**.
+
+### notification-messaging-service
+- `sendPrivateMessage` : 404 `RECIPIENT_NOT_FOUND` pour un destinataire sans compte ; notification
+  `MESSAGE_RECEIVED` au premier message non lu.
+- `info.version` passe de 1.35.0 à **1.38.0**.
+
+### analytics-matching-service
+- `getInsertionReport` est ouvert au rôle ENSEIGNANT.
+- `info.version` passe de 1.37.0 à **1.38.0**.
+
+SPI des cinq services publiés en **1.38.0** (pom parent `alumni-spis` 1.38.0).
+
 ## 1.37.0 (matching : offres recommandées à un étudiant, ALUM-180)
 
 Évolution compatible : aucune opération ni aucun champ retiré ; des réponses d'erreur sont déclarées.

@@ -39,15 +39,19 @@ public class StudentProfileService {
     private static final String ROLE_ADMIN = "ADMINISTRATEUR";
     private final StudentProfileRepository repository;
     private final CurrentUserProvider currentUserProvider;
+    private final StudentReadAccess readAccess;
 
-    public StudentProfileService(StudentProfileRepository repository, CurrentUserProvider currentUserProvider) {
+    public StudentProfileService(StudentProfileRepository repository, CurrentUserProvider currentUserProvider,
+                                 StudentReadAccess readAccess) {
         this.repository = repository;
         this.currentUserProvider = currentUserProvider;
+        this.readAccess = readAccess;
     }
 
     @Transactional(readOnly = true)
     public StudentPagedResponse search(String query, String specialty, Integer graduationYear,
             AvailabilityStatus availability, Integer page, Integer size) {
+        readAccess.requireDirectoryReader(currentUserProvider.require());
         int pageNumber = page == null ? 0 : page;
         int pageSize = size == null ? 20 : size;
         if (pageNumber < 0) {
@@ -70,6 +74,7 @@ public class StudentProfileService {
 
     @Transactional(readOnly = true)
     public StudentProfile getById(UUID id) {
+        readAccess.requireDirectoryReader(currentUserProvider.require());
         return toDto(find(id));
     }
 

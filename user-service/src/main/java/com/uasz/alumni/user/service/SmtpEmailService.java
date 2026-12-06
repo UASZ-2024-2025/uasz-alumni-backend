@@ -77,6 +77,22 @@ public class SmtpEmailService implements EmailService {
     }
 
     @Override
+    public void sendAccountAlreadyExistsEmail(String to, String firstName) {
+        send(to, "Alumni UASZ : vous avez déjà un compte", """
+                Bonjour %s,
+
+                Une inscription vient d'être demandée avec cette adresse, qui a déjà un compte sur la plateforme
+                Alumni de l'Université Assane Seck de Ziguinchor.
+
+                Connectez-vous avec votre mot de passe habituel, ou choisissez-en un nouveau ici :
+                %s
+
+                Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : rien n'a changé.
+                """.formatted(firstName, UriComponentsBuilder.fromUriString(properties.frontendUrl())
+                        .path("/mot-de-passe-oublie").build().toUriString()));
+    }
+
+    @Override
     public void sendPasswordChangedNotice(String to, String firstName) {
         send(to, "Alumni UASZ : votre mot de passe a été modifié", """
                 Bonjour %s,

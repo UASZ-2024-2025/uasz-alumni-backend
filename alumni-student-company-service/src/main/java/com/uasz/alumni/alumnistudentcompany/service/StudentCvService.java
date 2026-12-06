@@ -37,23 +37,30 @@ public class StudentCvService {
     static final int MAX_SKILLS = 50;
     static final int MAX_SECTION_ITEMS = 20;
     private static final String ROLE_ADMIN = "ADMINISTRATEUR";
+    /** Modèles et langues proposés par l'éditeur de CV (et gérés par le PDF). */
+    static final List<String> TEMPLATES = List.of("MODERN_BLUE", "UASZ_VERT", "CLASSIC");
+    static final List<String> LANGUAGES = List.of("Français", "Anglais");
 
     private final StudentProfileRepository students;
     private final StudentCvRepository cvs;
     private final CurrentUserProvider currentUserProvider;
     private final StudentCvPhotoService photos;
+    private final StudentReadAccess readAccess;
 
     public StudentCvService(StudentProfileRepository students, StudentCvRepository cvs,
-            CurrentUserProvider currentUserProvider, StudentCvPhotoService photos) {
+            CurrentUserProvider currentUserProvider, StudentCvPhotoService photos, StudentReadAccess readAccess) {
         this.students = students;
         this.cvs = cvs;
         this.currentUserProvider = currentUserProvider;
         this.photos = photos;
+        this.readAccess = readAccess;
     }
 
+    /** Lecture du CV (et du PDF, qui passe par ici) : voir {@link StudentReadAccess}. */
     @Transactional(readOnly = true)
     public CvResponse get(UUID id) {
         StudentProfileEntity student = findStudent(id);
+        readAccess.requireCvReader(student, currentUserProvider.require());
         CvResponse cv = cvs.findByStudentId(student.getId()).map(StudentCvService::toDto).orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, "CV_NOT_FOUND", "Cet étudiant n'a pas encore de CV"));
         return cv.hasPhoto(photos.visibleTo(student, currentUserProvider.require()));
@@ -70,8 +77,8 @@ public class StudentCvService {
 
         StudentCvEntity cv = cvs.findByStudentId(student.getId()).orElseGet(() -> new StudentCvEntity(student.getId()));
         cv.setTitle(required("title", request.getTitle(), 150));
-        cv.setTemplate(required("template", request.getTemplate(), 50));
-        cv.setLanguage(required("language", request.getLanguage(), 50));
+        cv.setTemplate(oneOf("template", required("template", request.getTemplate(), 50), TEMPLATES));
+        cv.setLanguage(oneOf("language", required("language", request.getLanguage(), 50), LANGUAGES));
         cv.setSummary(optional("summary", request.getSummary(), 4000));
         cv.replaceSections(
                 skills(request.getSkills()),
@@ -107,6 +114,13 @@ public class StudentCvService {
         return trimmed;
     }
 
+    private static String oneOf(String field, String value, List<String> allowed) {
+        if (!allowed.contains(value)) {
+            throw badRequest(field + " doit valoir " + String.join(", ", allowed));
+        }
+        return value;
+    }
+
     /** Trim, vides et doublons (insensibles à la casse) retirés, ordre conservé. */
     private static List<String> skills(List<String> values) {
         List<String> cleaned = new ArrayList<>();
@@ -140,6 +154,12 @@ public class StudentCvService {
         if (company == null && position == null && description == null
                 && e.getStartDate() == null && e.getEndDate() == null) {
             return null;
+        }
+        if (company == null || position == null) {
+            throw badRequest("experiences : l'entreprise et le poste sont obligatoires");
+        }
+        if (e.getStartDate() != null && e.getStartDate().isAfter(LocalDate.now())) {
+            throw badRequest("experiences : une expérience ne peut pas commencer dans le futur");
         }
         checkDates("experiences", e.getStartDate(), e.getEndDate());
         return new StudentCvEntity.Experience(company, position, e.getStartDate(), e.getEndDate(), description);

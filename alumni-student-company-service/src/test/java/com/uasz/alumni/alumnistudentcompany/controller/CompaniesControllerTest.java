@@ -45,6 +45,7 @@ class CompaniesControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean CompanyService service;
     @MockitoBean CompanyOwnerService owners;
+    @MockitoBean com.uasz.alumni.alumnistudentcompany.service.RecommendationService recommendations;
     @MockitoBean JwtService jwtService;
 
     private final UUID companyId = UUID.randomUUID();

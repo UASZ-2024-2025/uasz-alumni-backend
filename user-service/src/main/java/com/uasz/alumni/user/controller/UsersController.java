@@ -27,8 +27,9 @@ public class UsersController implements UsersApi {
     }
 
     @Override
-    public ResponseEntity<UserPagedResponse> listUsers(RoleName role, UserStatus status, Integer page, Integer size) {
-        Page<UserAccount> result = users.list(role, status, page, size);
+    public ResponseEntity<UserPagedResponse> listUsers(RoleName role, UserStatus status, Integer page, Integer size,
+                                                       String query) {
+        Page<UserAccount> result = users.list(role, status, query, page, size);
         return ResponseEntity.ok(new UserPagedResponse()
                 .content(result.getContent().stream().map(UserMapper::toApi).toList())
                 .totalElements((int) result.getTotalElements())

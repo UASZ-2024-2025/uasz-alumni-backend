@@ -68,7 +68,7 @@ class RegistrationServiceTest {
         when(passwordEncoder.encode("motdepasse1")).thenReturn("HASH");
         when(users.saveAndFlush(any(UserAccount.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        UserAccount created = service.register(request("  Awa.Diop@UASZ.sn ", RoleName.ALUMNI));
+        UserAccount created = service.register(request("  Awa.Diop@UASZ.sn ", RoleName.ALUMNI)).orElseThrow();
 
         assertThat(created.getEmail()).isEqualTo("awa.diop@uasz.sn");
         assertThat(created.getPasswordHash()).isEqualTo("HASH");
@@ -97,23 +97,24 @@ class RegistrationServiceTest {
     }
 
     @Test
-    void register_refusesDuplicateEmail() {
+    void register_duplicateEmail_createsNothing_andWarnsTheHolderByEmail() {
         when(users.existsByEmail("awa.diop@uasz.sn")).thenReturn(true);
+        when(users.findByEmail("awa.diop@uasz.sn")).thenReturn(java.util.Optional.of(
+                new UserAccount("awa.diop@uasz.sn", "H", "Awa", "Diop", RoleName.ETUDIANT, UserStatus.ACTIF, NOW)));
 
-        assertThatThrownBy(() -> service.register(request("awa.diop@uasz.sn", RoleName.ETUDIANT)))
-                .isInstanceOf(EmailAlreadyUsedException.class);
+        assertThat(service.register(request("awa.diop@uasz.sn", RoleName.ETUDIANT))).isEmpty();
+
         verify(users, never()).saveAndFlush(any());
-        verifyNoInteractions(events);
+        verify(events).publishEvent(new AccountExistsEmailRequested("awa.diop@uasz.sn", "Awa"));
     }
 
     @Test
-    void register_translatesUniqueConstraintViolationIntoConflict() {
+    void register_concurrentRegistrationWithSameEmail_isSilent() {
         when(users.existsByEmail("awa.diop@uasz.sn")).thenReturn(false);
         when(passwordEncoder.encode("motdepasse1")).thenReturn("HASH");
         when(users.saveAndFlush(any(UserAccount.class))).thenThrow(new DataIntegrityViolationException("uq_users_email"));
 
-        assertThatThrownBy(() -> service.register(request("awa.diop@uasz.sn", RoleName.ENSEIGNANT)))
-                .isInstanceOf(EmailAlreadyUsedException.class);
+        assertThat(service.register(request("awa.diop@uasz.sn", RoleName.ENSEIGNANT))).isEmpty();
         verifyNoInteractions(events);
     }
 
@@ -164,7 +165,7 @@ class RegistrationServiceTest {
         when(users.saveAndFlush(any(UserAccount.class))).thenAnswer(inv -> inv.getArgument(0));
 
         UserAccount created = service.register(
-                new RegisterRequest("Diop", "Awa", "awa.diop@uasz.sn", password, RoleName.ALUMNI));
+                new RegisterRequest("Diop", "Awa", "awa.diop@uasz.sn", password, RoleName.ALUMNI)).orElseThrow();
 
         assertThat(created.getPasswordHash()).isEqualTo("HASH");
     }
@@ -207,8 +208,7 @@ class RegistrationServiceTest {
         when(users.saveAndFlush(any(UserAccount.class)))
                 .thenThrow(new DataIntegrityViolationException("ERROR: duplicate key value violates unique constraint \"UQ_USERS_EMAIL\""));
 
-        assertThatThrownBy(() -> service.register(request("awa.diop@uasz.sn", RoleName.ALUMNI)))
-                .isInstanceOf(EmailAlreadyUsedException.class);
+        assertThat(service.register(request("awa.diop@uasz.sn", RoleName.ALUMNI))).isEmpty();
     }
 
     @Test
@@ -264,6 +264,31 @@ class RegistrationServiceTest {
         service.confirmEmail("raw-token");
 
         verify(events, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void confirmEmail_teacherConfirmsTheAddress_butWaitsForAnAdministrator() {
+        UserAccount account = account(RoleName.ENSEIGNANT, UserStatus.EN_ATTENTE);
+        EmailConfirmationToken token = tokenFor(account, "raw-token", NOW.plus(Duration.ofHours(1)));
+        when(tokens.findByTokenHashWithUser(TokenUtils.sha256Hex("raw-token"))).thenReturn(Optional.of(token));
+
+        service.confirmEmail("raw-token");
+
+        assertThat(account.getStatus()).isEqualTo(UserStatus.EN_ATTENTE);
+        assertThat(account.getEmailVerifiedAt()).isEqualTo(NOW);
+        assertThat(account.isAwaitingApproval()).isTrue();
+        assertThat(token.isUsed()).isTrue();
+    }
+
+    @Test
+    void resendConfirmation_ignoresATeacherWhoAlreadyConfirmed() {
+        UserAccount account = account(RoleName.ENSEIGNANT, UserStatus.EN_ATTENTE);
+        account.verifyEmail(NOW);
+        when(users.findByEmail("awa.diop@uasz.sn")).thenReturn(Optional.of(account));
+
+        service.resendConfirmation("awa.diop@uasz.sn");
+
+        verifyNoInteractions(tokens, events);
     }
 
     @Test

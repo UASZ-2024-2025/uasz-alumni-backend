@@ -15,6 +15,9 @@ public interface AlumniRepository extends JpaRepository<Alumni, UUID>, JpaSpecif
     /** Un seul profil par compte (user_id unique). */
     Optional<Alumni> findByUserId(UUID userId);
 
+    /** Profils de plusieurs comptes en une requête (noms des Alumni qui recommandent, ALUM-271). */
+    List<Alumni> findByUserIdIn(java.util.Collection<UUID> userIds);
+
     /**
      * Verrouille le profil (SELECT ... FOR UPDATE) : deux ajouts simultanés d'une expérience courante
      * pour le même Alumni sont ainsi traités l'un après l'autre.

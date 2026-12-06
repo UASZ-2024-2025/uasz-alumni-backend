@@ -126,6 +126,16 @@ public class UserAccount {
         this.emailVerifiedAt = verifiedAt;
     }
 
+    /** Adresse confirmée sans activer le compte : il attend la validation d'un administrateur (ALUM-271). */
+    public void verifyEmail(Instant verifiedAt) {
+        this.emailVerifiedAt = verifiedAt;
+    }
+
+    /** Adresse confirmée, compte encore EN_ATTENTE : seul un administrateur peut l'activer. */
+    public boolean isAwaitingApproval() {
+        return status == UserStatus.EN_ATTENTE && emailVerifiedAt != null;
+    }
+
     public void changeStatus(UserStatus newStatus) {
         this.status = newStatus;
     }

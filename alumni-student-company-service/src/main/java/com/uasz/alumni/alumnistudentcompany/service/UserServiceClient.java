@@ -1,7 +1,11 @@
 package com.uasz.alumni.alumnistudentcompany.service;
 
 import com.uasz.alumni.alumnistudentcompany.jwt.ServiceTokenProvider;
+import com.uasz.alumni.user.spi.model.User;
 import com.uasz.alumni.user.spi.model.UserCompanyLinkRequest;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.UUID;
@@ -31,6 +35,8 @@ public class UserServiceClient {
 
     static final String TARGET_SERVICE = "user-service";
     static final String LINK_PATH = "/internal/users/{userId}/company";
+    static final String USER_PATH = "/internal/users/{userId}";
+    private static final Logger log = LoggerFactory.getLogger(UserServiceClient.class);
 
     private final RestClient http;
     private final ServiceTokenProvider tokens;
@@ -44,6 +50,24 @@ public class UserServiceClient {
         factory.setReadTimeout(readTimeout);
         this.http = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
         this.tokens = tokens;
+    }
+
+    /**
+     * Téléphone du compte ({@code GET /internal/users/{id}}, ALUM-271), pour le CV en PDF. Lecture de confort :
+     * un seul essai, et vide si le compte est introuvable ou si user-service ne répond pas.
+     */
+    public Optional<String> findPhone(UUID userId) {
+        try {
+            User user = http.get()
+                .uri(USER_PATH, userId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokens.tokenFor(TARGET_SERVICE))
+                .retrieve()
+                .body(User.class);
+            return Optional.ofNullable(user).map(User::getPhone).filter(p -> !p.isBlank());
+        } catch (RuntimeException e) {
+            log.warn("Téléphone du compte {} non lu : {}", userId, e.toString());
+            return Optional.empty();
+        }
     }
 
     @Retryable(

@@ -1,6 +1,8 @@
 package com.uasz.alumni.notificationmessaging.service;
 
 import com.uasz.alumni.notificationmessaging.exceptions.ApiException;
+import com.uasz.alumni.notificationmessaging.spi.model.NotificationType;
+import com.uasz.alumni.notificationmessaging.spi.model.SendNotificationRequest;
 import com.uasz.alumni.notificationmessaging.model.ChatUser;
 import com.uasz.alumni.notificationmessaging.model.PrivateConversationPreference;
 import com.uasz.alumni.notificationmessaging.model.PrivateMessageEntity;
@@ -45,15 +47,20 @@ public class PrivateMessagingService {
     private final PrivateConversationPreferenceRepository preferences;
     private final ChatUserDirectory directory;
     private final MessageAttachments attachments;
+    private final UserDirectoryClient accounts;
+    private final NotificationService notifications;
     private final Clock clock;
 
     public PrivateMessagingService(PrivateMessageRepository repository,
                                    PrivateConversationPreferenceRepository preferences,
-                                   ChatUserDirectory directory, MessageAttachments attachments, Clock clock) {
+                                   ChatUserDirectory directory, MessageAttachments attachments,
+                                   UserDirectoryClient accounts, NotificationService notifications, Clock clock) {
         this.repository = repository;
         this.preferences = preferences;
         this.directory = directory;
         this.attachments = attachments;
+        this.accounts = accounts;
+        this.notifications = notifications;
         this.clock = clock;
     }
 
@@ -123,11 +130,27 @@ public class PrivateMessagingService {
     @Transactional
     public PrivateMessage send(UUID me, UUID recipientId, SendMessageRequest request) {
         requireOther(me, recipientId);
+        Map<UUID, ChatUser> users = directory.find(Set.of(me, recipientId));
+        // destinataire jamais vu ici : on demande à user-service s'il existe (ALUM-271)
+        if (!users.containsKey(recipientId) && !accounts.exists(recipientId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "RECIPIENT_NOT_FOUND", "Destinataire introuvable");
+        }
+        // premier message non lu de cette conversation : une seule notification, pas une par message
+        boolean firstUnread = repository.countBySenderIdAndRecipientIdAndReadAtIsNull(me, recipientId) == 0;
         MessageAttachments.Composed c = attachments.compose(request, me, PrivateMessagingService::validText);
         PrivateMessageEntity saved = repository.save(new PrivateMessageEntity(
                 me, recipientId, c.type(), c.content(), c.sticker(), c.attachment(), now().toInstant()));
-        // TODO (AL-45) : déclencher la notification MESSAGE_RECEIVED pour recipientId
-        return toDto(saved, directory.find(Set.of(me, recipientId)));
+        if (firstUnread) {
+            ChatUser sender = users.get(me);
+            String name = sender == null || sender.getDisplayName() == null ? "Un membre" : sender.getDisplayName();
+            notifications.send(new SendNotificationRequest()
+                    .userId(recipientId)
+                    .type(NotificationType.MESSAGE_RECEIVED)
+                    .title("Nouveau message")
+                    .content(name + " vous a écrit.")
+                    .referenceId(me.toString()));
+        }
+        return toDto(saved, users);
     }
 
     @Transactional

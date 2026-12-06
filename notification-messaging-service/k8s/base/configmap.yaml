@@ -9,3 +9,5 @@ data:
   # URL de production des contrats : https://api.alumni-uasz.sn/notification-messaging-service/v1
   API_PREFIX: /notification-messaging-service/v1
   JWT_ISSUER: alumni-uasz-user
+  # destinataire d'un message privé vérifié dans user-service (ALUM-271)
+  USER_SERVICE_URL: http://user-service/user-service/v1

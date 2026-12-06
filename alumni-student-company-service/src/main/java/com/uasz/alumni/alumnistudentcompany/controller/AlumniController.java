@@ -82,6 +82,22 @@ public class AlumniController implements AlumniApi {
 
     @Override
     @PreAuthorize("hasRole('ALUMNI')")
+    public ResponseEntity<WorkExperience> updateAlumniExperience(UUID id, UUID experienceId,
+                                                                 WorkExperienceRequest workExperienceRequest) {
+        AuthenticatedUser caller = (AuthenticatedUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        return ResponseEntity.ok(toDto(experiences.updateExperience(id, experienceId, workExperienceRequest, caller.id())));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ALUMNI')")
+    public ResponseEntity<Void> deleteAlumniExperience(UUID id, UUID experienceId) {
+        AuthenticatedUser caller = (AuthenticatedUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        experiences.deleteExperience(id, experienceId, caller.id());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ALUMNI')")
     public ResponseEntity<RecommendationResponse> recommendCandidate(RecommendationRequest request) {
         AuthenticatedUser caller = (AuthenticatedUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         Recommendation r = recommendations.recommander(caller.id(), request.getStudentId(),

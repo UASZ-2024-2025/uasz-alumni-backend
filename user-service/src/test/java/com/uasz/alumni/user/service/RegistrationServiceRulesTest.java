@@ -52,7 +52,7 @@ class RegistrationServiceRulesTest {
         when(users.saveAndFlush(any(UserAccount.class))).thenAnswer(inv -> inv.getArgument(0));
 
         UserAccount created = service.register(
-                new RegisterRequest("Diop", "Awa", "rh@gainde.sn", "motdepasse1", RoleName.ENTREPRISE));
+                new RegisterRequest("Diop", "Awa", "rh@gainde.sn", "motdepasse1", RoleName.ENTREPRISE)).orElseThrow();
 
         assertThat(created.getRole()).isEqualTo(RoleName.ENTREPRISE);
         assertThat(created.getStatus()).isEqualTo(UserStatus.EN_ATTENTE);

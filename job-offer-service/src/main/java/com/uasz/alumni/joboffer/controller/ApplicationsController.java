@@ -55,6 +55,12 @@ public class ApplicationsController implements ApplicationsApi {
     }
 
     @Override
+    public ResponseEntity<Void> withdrawApplication(UUID id) {
+        submissions.withdraw(id, currentUser());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     public ResponseEntity<Application> updateApplicationStatus(UUID id, ApplicationStatusUpdateRequest applicationStatusUpdateRequest) {
         JobApplication updated = review.changeStatus(id, applicationStatusUpdateRequest.getStatus(), currentCaller());
         return ResponseEntity.ok(toDto(updated));

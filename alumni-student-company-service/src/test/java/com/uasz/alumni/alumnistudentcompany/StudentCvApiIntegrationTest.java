@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.uasz.alumni.alumnistudentcompany.model.CompanyEntity;
 import com.uasz.alumni.alumnistudentcompany.model.StudentProfileEntity;
 import com.uasz.alumni.alumnistudentcompany.repository.StudentCvRepository;
 import com.uasz.alumni.alumnistudentcompany.repository.StudentProfileRepository;
@@ -51,6 +52,8 @@ class StudentCvApiIntegrationTest {
     StudentProfileRepository students;
     @Autowired
     StudentCvRepository cvs;
+    @Autowired
+    com.uasz.alumni.alumnistudentcompany.repository.CompanyRepository companies;
     @Value("${jwt.secret}")
     String secret;
     @Value("${jwt.issuer}")
@@ -74,7 +77,7 @@ class StudentCvApiIntegrationTest {
     }
 
     @Test
-    void studentSavesHisCv_byAccountId_andEveryConnectedUserCanReadIt() throws Exception {
+    void studentSavesHisCv_byAccountId_andAnAlumniCanReadIt() throws Exception {
         // le front n'a que l'id du compte : il sert d'identifiant comme l'id du profil
         String id = mvc.perform(put("/v1/students/{id}/cv", aminata.getUserId())
                         .with(as(aminata.getUserId(), "ETUDIANT"))
@@ -86,7 +89,7 @@ class StudentCvApiIntegrationTest {
                 .andExpect(jsonPath("$.experiences.length()").value(1))
                 .andReturn().getResponse().getContentAsString().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
 
-        mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(UUID.randomUUID(), "ENTREPRISE")))
+        mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(UUID.randomUUID(), "ALUMNI")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.title").value("Développeuse Java"))
@@ -94,6 +97,70 @@ class StudentCvApiIntegrationTest {
                 .andExpect(jsonPath("$.experiences[0].endDate").value("2025-09-30"))
                 .andExpect(jsonPath("$.educations[0].fieldOfStudy").value("Génie logiciel"))
                 .andExpect(jsonPath("$.languages[0].proficiency").value("Avancé"));
+    }
+
+    @Test
+    void onlyValidatedCompaniesAndNotOtherStudentsCanReadTheCv() throws Exception {
+        mvc.perform(put("/v1/students/{id}/cv", aminata.getId())
+                        .with(as(aminata.getUserId(), "ETUDIANT"))
+                        .contentType(MediaType.APPLICATION_JSON).content(CV))
+                .andExpect(status().isOk());
+        UUID validee = company(true);
+        UUID enAttente = company(false);
+
+        mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(validee, "ENTREPRISE")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(enAttente, "ENTREPRISE")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(UUID.randomUUID(), "ENTREPRISE")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(UUID.randomUUID(), "ETUDIANT")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(UUID.randomUUID(), "ENSEIGNANT")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void cvWithUnknownTemplateOrExperienceWithoutCompanyIsRejected() throws Exception {
+        mvc.perform(put("/v1/students/{id}/cv", aminata.getId()).with(as(aminata.getUserId(), "ETUDIANT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Dev","template":"INCONNU","language":"Français"}
+                                """))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/v1/students/{id}/cv", aminata.getId()).with(as(aminata.getUserId(), "ETUDIANT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Dev","template":"CLASSIC","language":"Wolof"}
+                                """))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/v1/students/{id}/cv", aminata.getId()).with(as(aminata.getUserId(), "ETUDIANT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Dev","template":"CLASSIC","language":"Français",
+                                 "experiences":[{"position":"Stagiaire","startDate":"2024-01-01"}]}
+                                """))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/v1/students/{id}/cv", aminata.getId()).with(as(aminata.getUserId(), "ETUDIANT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Dev","template":"CLASSIC","language":"Français",
+                                 "experiences":[{"companyName":"Atos","position":"Stagiaire","startDate":"2999-01-01"}]}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    /** Fiche entreprise dont le gestionnaire est le compte renvoyé. */
+    private UUID company(boolean validated) {
+        UUID owner = UUID.randomUUID();
+        CompanyEntity c = new CompanyEntity();
+        c.setOwnerId(owner);
+        c.setName("Teranga Tech " + owner);
+        c.setSector("Numérique");
+        c.setContactEmail("rh@teranga.sn");
+        c.setPartner(validated);
+        companies.save(c);
+        return owner;
     }
 
     @Test

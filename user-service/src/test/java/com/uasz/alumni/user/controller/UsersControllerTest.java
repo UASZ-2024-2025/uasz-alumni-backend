@@ -48,10 +48,10 @@ class UsersControllerTest {
     void listUsers_mapsPageMetadataAndContent() {
         UserAccount a = account(UUID.randomUUID(), "a@uasz.sn", RoleName.ALUMNI, UserStatus.ACTIF);
         UserAccount b = account(UUID.randomUUID(), "b@uasz.sn", RoleName.ETUDIANT, UserStatus.ACTIF);
-        when(users.list(RoleName.ALUMNI, UserStatus.ACTIF, 1, 2))
+        when(users.list(RoleName.ALUMNI, UserStatus.ACTIF, null, 1, 2))
                 .thenReturn(new PageImpl<>(List.of(a, b), PageRequest.of(1, 2), 5));
 
-        ResponseEntity<UserPagedResponse> response = controller.listUsers(RoleName.ALUMNI, UserStatus.ACTIF, 1, 2);
+        ResponseEntity<UserPagedResponse> response = controller.listUsers(RoleName.ALUMNI, UserStatus.ACTIF, 1, 2, null);
 
         assertThat(response.getStatusCode().value()).isEqualTo(200);
         UserPagedResponse body = response.getBody();

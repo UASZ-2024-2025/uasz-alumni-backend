@@ -4,6 +4,7 @@ import com.uasz.alumni.user.config.AuthProperties;
 import com.uasz.alumni.user.exceptions.AccountDisabledException;
 import com.uasz.alumni.user.exceptions.AccountLockedException;
 import com.uasz.alumni.user.exceptions.AccountNotActivatedException;
+import com.uasz.alumni.user.exceptions.AccountPendingApprovalException;
 import com.uasz.alumni.user.exceptions.ApiException;
 import com.uasz.alumni.user.exceptions.InvalidCredentialsException;
 import com.uasz.alumni.user.exceptions.InvalidRefreshTokenException;
@@ -74,7 +75,8 @@ public class AuthService {
 
         // Le statut n'est révélé qu'à quelqu'un qui connaît le bon mot de passe.
         switch (user.getStatus()) {
-            case EN_ATTENTE -> throw new AccountNotActivatedException();
+            case EN_ATTENTE -> throw user.isAwaitingApproval()
+                    ? new AccountPendingApprovalException() : new AccountNotActivatedException();
             case INACTIF, SUSPENDU -> throw new AccountDisabledException();
             case ACTIF -> { }
         }
