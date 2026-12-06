@@ -57,6 +57,9 @@ public class RegistrationService {
     private final AppProperties properties;
     private final Clock clock;
 
+    /** Au plus un email « compte existant » par heure et par adresse (ALUM-271). */
+    static final java.time.Duration ACCOUNT_EXISTS_MAIL_INTERVAL = java.time.Duration.ofHours(1);
+
     public RegistrationService(UserAccountRepository users,
                                EmailConfirmationTokenRepository tokens,
                                PasswordEncoder passwordEncoder,
@@ -94,8 +97,9 @@ public class RegistrationService {
             throw new RoleNotAllowedException();
         }
         if (users.existsByEmail(email)) {
-            String holder = users.findByEmail(email).map(UserAccount::getFirstName).orElse(firstName);
-            events.publishEvent(new AccountExistsEmailRequested(email, holder));
+            users.findByEmail(email)
+                    .filter(holder -> holder.claimAccountExistsMail(clock.instant(), ACCOUNT_EXISTS_MAIL_INTERVAL))
+                    .ifPresent(holder -> events.publishEvent(new AccountExistsEmailRequested(email, holder.getFirstName())));
             return java.util.Optional.empty();
         }
 

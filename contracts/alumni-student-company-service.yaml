@@ -6,7 +6,7 @@ info:
     des entreprises partenaires et des promotions académiques pour la plateforme Alumni UASZ.
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.38.0
+  version: 1.39.0
 servers:
   - url: https://api.alumni-uasz.sn/alumni-student-company-service/v1
     description: Serveur de production
@@ -1290,6 +1290,10 @@ components:
         fileUrl:
           type: string
           description: Lien vers le fichier PDF du CV publié
+        showPhone:
+          type: boolean
+          description: Le téléphone du compte est affiché sur le CV (aperçu et PDF).
+          default: true
         hasPhoto:
           type: boolean
           description: |
@@ -1311,6 +1315,10 @@ components:
           type: string
         summary:
           type: string
+        showPhone:
+          type: boolean
+          description: |
+            Afficher le téléphone du compte sur le CV. Absent : le choix enregistré est gardé (affiché par défaut).
         skills:
           type: array
           items:

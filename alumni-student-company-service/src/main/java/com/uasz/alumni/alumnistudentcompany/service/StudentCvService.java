@@ -79,6 +79,10 @@ public class StudentCvService {
         cv.setTitle(required("title", request.getTitle(), 150));
         cv.setTemplate(oneOf("template", required("template", request.getTemplate(), 50), TEMPLATES));
         cv.setLanguage(oneOf("language", required("language", request.getLanguage(), 50), LANGUAGES));
+        // absent : on garde le choix déjà enregistré (affiché par défaut)
+        if (request.getShowPhone() != null) {
+            cv.setShowPhone(request.getShowPhone());
+        }
         cv.setSummary(optional("summary", request.getSummary(), 4000));
         cv.replaceSections(
                 skills(request.getSkills()),
@@ -207,6 +211,7 @@ public class StudentCvService {
                 .title(cv.getTitle())
                 .template(cv.getTemplate())
                 .language(cv.getLanguage())
+                .showPhone(cv.isShowPhone())
                 .summary(cv.getSummary())
                 .fileUrl(pdfPath(cv.getStudentId()))
                 .skills(new ArrayList<>(cv.getSkills()))

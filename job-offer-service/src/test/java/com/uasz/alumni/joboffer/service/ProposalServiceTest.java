@@ -136,6 +136,31 @@ class ProposalServiceTest {
     }
 
     @Test
+    void accepterUneOffreFermeeEstRefuse() {
+        ProposalEntity entity = new ProposalEntity(offer, studentId, null, recruiterId, "Atos SN", null,
+                OffsetDateTime.now().plusDays(7));
+        offer.changeStatus(com.uasz.alumni.joboffer.spi.model.OfferStatus.CLOSED);
+        when(proposals.findWithOfferById(entity.getId())).thenReturn(Optional.of(entity));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.updateStatus(entity.getId(), ProposalStatus.ACCEPTED, student));
+        assertEquals("OFFER_NOT_OPEN", ex.getCode());
+        verify(applications, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void accepterUneOffreDontLaDateLimiteEstPasseeEstRefuse() {
+        ProposalEntity entity = new ProposalEntity(offer, studentId, null, recruiterId, "Atos SN", null,
+                OffsetDateTime.now().plusDays(7));
+        offer.update(null, null, null, null, null, null, null, null, java.time.LocalDate.now().minusDays(1));
+        when(proposals.findWithOfferById(entity.getId())).thenReturn(Optional.of(entity));
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.updateStatus(entity.getId(), ProposalStatus.ACCEPTED, student));
+        assertEquals("OFFER_NOT_OPEN", ex.getCode());
+    }
+
+    @Test
     void refuserNeCreePasDeCandidature() {
         ProposalEntity entity = new ProposalEntity(offer, studentId, null, recruiterId, "Atos SN", null,
                 OffsetDateTime.now().plusDays(7));

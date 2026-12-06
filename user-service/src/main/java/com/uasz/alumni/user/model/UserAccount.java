@@ -76,6 +76,9 @@ public class UserAccount {
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
+    @Column(name = "account_exists_mail_at")
+    private Instant accountExistsMailAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -129,6 +132,18 @@ public class UserAccount {
     /** Adresse confirmée sans activer le compte : il attend la validation d'un administrateur (ALUM-271). */
     public void verifyEmail(Instant verifiedAt) {
         this.emailVerifiedAt = verifiedAt;
+    }
+
+    /**
+     * Réserve l'envoi de l'email « compte existant » : au plus un par période, pour qu'une inscription en boucle
+     * avec cette adresse n'inonde pas son titulaire (ALUM-271). Renvoie false si un email est parti trop récemment.
+     */
+    public boolean claimAccountExistsMail(Instant now, Duration minInterval) {
+        if (accountExistsMailAt != null && accountExistsMailAt.plus(minInterval).isAfter(now)) {
+            return false;
+        }
+        this.accountExistsMailAt = now;
+        return true;
     }
 
     /** Adresse confirmée, compte encore EN_ATTENTE : seul un administrateur peut l'activer. */

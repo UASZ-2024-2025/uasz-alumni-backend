@@ -75,6 +75,18 @@ class CompaniesControllerTest {
     }
 
     @Test
+    void lEntrepriseLitLesRecommandationsRecues() throws Exception {
+        when(recommendations.receivedBy(any())).thenReturn(java.util.List.of(
+                new com.uasz.alumni.alumnistudentcompany.spi.model.ReceivedRecommendation()
+                        .id(UUID.randomUUID()).studentId(UUID.randomUUID()).studentName("Awa Diop")
+                        .recommenderId(UUID.randomUUID()).createdAt(java.time.OffsetDateTime.now())));
+
+        mvc.perform(as("entreprise", get("/v1/companies/me/recommendations")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].studentName").value("Awa Diop"));
+    }
+
+    @Test
     void alumniCreeUneFicheEt201() throws Exception {
         when(service.create(any(), eq(alumni))).thenReturn(new Company().name("Gainde 2000").ownerId(alumni.id()));
 

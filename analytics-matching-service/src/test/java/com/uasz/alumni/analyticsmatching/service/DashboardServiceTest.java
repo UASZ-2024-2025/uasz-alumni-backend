@@ -71,6 +71,17 @@ class DashboardServiceTest {
     }
 
     @Test
+    void leConstructeurDeProductionUtiliseLHorlogeSysteme() {
+        DashboardStatsDataSource source = mock(DashboardStatsDataSource.class);
+        when(source.fetchCounts()).thenReturn(new PlatformCounts(1, 2, 3, 4, 5, 6));
+
+        DashboardStats stats = new DashboardService(source, rapport, null).getStats();
+
+        org.assertj.core.api.Assertions.assertThat(stats.getInsertionRate()).isEqualTo(88.9f);
+        org.assertj.core.api.Assertions.assertThat(stats.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
     void leTauxEstCeluiDuRapportDInsertion() {
         DashboardStatsDataSource source = mock(DashboardStatsDataSource.class);
         when(source.fetchCounts()).thenReturn(new PlatformCounts(10, 10, 10, 5, 2, 3));

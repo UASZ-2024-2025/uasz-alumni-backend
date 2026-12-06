@@ -12,6 +12,13 @@ import org.junit.jupiter.api.Test;
 /** Jetons de service reçus d'un autre microservice (ADR-0010, ALUM-271). */
 class ServiceTokenTest {
 
+    @Test
+    void lEmetteurDesJetonsDeServiceDoitDifferer() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> new JwtService("c2VjcmV0", "alumni-uasz-user", "alumni-uasz-user", "job-offer-service"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
     private static final String SECRET = Base64.getEncoder()
             .encodeToString("0123456789abcdef0123456789abcdef".getBytes());
     private final JwtService service =

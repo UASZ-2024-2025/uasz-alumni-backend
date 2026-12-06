@@ -91,7 +91,8 @@ public class StudentCvPdfService {
         StudentProfileEntity student = students.findById(cv.getStudentId()).orElseThrow();
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             // téléphone du compte (user-service), comme dans l'aperçu ; absent si le service ne répond pas
-            String phone = users.findPhone(student.getUserId()).orElse(null);
+            // masqué si l'étudiant l'a choisi : user-service n'est alors pas appelé
+            String phone = !Boolean.FALSE.equals(cv.getShowPhone()) ? users.findPhone(student.getUserId()).orElse(null) : null;
             new Renderer(document, Template.of(cv.getTemplate()), phone).render(cv, student);
             document.save(out);
             return new CvPdf(fileName(student), new ByteArrayResource(out.toByteArray()));

@@ -1,5 +1,19 @@
 # Journal des modifications des contrats OpenAPI
 
+## 1.39.0 (revue des correctifs du rapport de tests, ALUM-271)
+
+Évolution compatible.
+
+### alumni-student-company-service
+- **Ajout** de `showPhone` dans `CvRequest` et `CvResponse` : l'étudiant choisit d'afficher ou non le téléphone de
+  son compte sur son CV (aperçu et PDF). Absent de la requête : le choix enregistré est gardé (affiché par défaut).
+
+### user-service
+- `registerUser` : l'email « un compte existe déjà » part au plus une fois par heure pour une même adresse.
+
+### Tous les contrats
+- `info.version` passe de 1.38.0 à **1.39.0**.
+
 ## 1.38.0 (correctifs du rapport de tests de la démo, ALUM-271)
 
 Évolution **incompatible** sur deux points, signalés ci-dessous : `registerUser` répond 202 au lieu de 201, et

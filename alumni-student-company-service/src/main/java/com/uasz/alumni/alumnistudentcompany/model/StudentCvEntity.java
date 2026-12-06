@@ -47,6 +47,10 @@ public class StudentCvEntity {
     @Column(name = "summary", length = 4000)
     private String summary;
 
+    /** Téléphone du compte affiché sur le CV (aperçu et PDF) ; l'étudiant peut le masquer (ALUM-271). */
+    @Column(name = "show_phone", nullable = false)
+    private boolean showPhone = true;
+
     @Column(name = "file_url", length = 500)
     private String fileUrl;
 
@@ -109,6 +113,8 @@ public class StudentCvEntity {
     public void setTemplate(String template) { this.template = template; }
     public String getLanguage() { return language; }
     public void setLanguage(String language) { this.language = language; }
+    public boolean isShowPhone() { return showPhone; }
+    public void setShowPhone(boolean showPhone) { this.showPhone = showPhone; }
     public String getSummary() { return summary; }
     public void setSummary(String summary) { this.summary = summary; }
     public String getFileUrl() { return fileUrl; }

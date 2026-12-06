@@ -78,6 +78,29 @@ class PromotionsControllerTest {
     }
 
     @Test
+    void lAdministrateurModifieEtSupprimeUnePromotion() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(service.update(org.mockito.ArgumentMatchers.eq(id), any())).thenReturn(new Promotion().id(id).academicYear(2026)
+                .specialty("Master Génie Logiciel").graduateCount(3));
+
+        mvc.perform(as("admin", org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/v1/promotions/" + id)
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.academicYear").value(2026));
+        mvc.perform(as("admin", org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/v1/promotions/" + id)))
+                .andExpect(status().isNoContent());
+        verify(service).delete(id);
+    }
+
+    @Test
+    void seulLAdministrateurPeutSupprimerUnePromotion() throws Exception {
+        mvc.perform(as("alumni", org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/v1/promotions/" + UUID.randomUUID())))
+                .andExpect(status().isForbidden());
+        verify(service, never()).delete(any());
+    }
+
+    @Test
     void seulLAdministrateurPeutCreerUnePromotion() throws Exception {
         mvc.perform(as("alumni", create(BODY))).andExpect(status().isForbidden());
         mvc.perform(as("etudiant", create(BODY))).andExpect(status().isForbidden());

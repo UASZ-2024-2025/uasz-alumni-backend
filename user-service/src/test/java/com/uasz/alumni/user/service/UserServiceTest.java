@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -134,7 +135,32 @@ class UserServiceTest {
         assertThat(service.list(RoleName.ALUMNI, UserStatus.ACTIF, 0, 10)).isSameAs(page);
     }
 
+    @Test
+    void list_withQuery_searchesNameAndEmail_caseInsensitive_withoutLikeWildcards() {
+        Page<UserAccount> page = new PageImpl<>(List.of());
+        when(users.search(eq(RoleName.ALUMNI), isNull(), eq("%diop%"), any(Pageable.class))).thenReturn(page);
+
+        assertThat(service.list(RoleName.ALUMNI, null, "  Di%_op ", 0, 10)).isSameAs(page);
+    }
+
+    @Test
+    void list_withBlankQuery_ignoresIt() {
+        Page<UserAccount> page = new PageImpl<>(List.of());
+        when(users.findByRole(eq(RoleName.ALUMNI), any(Pageable.class))).thenReturn(page);
+
+        assertThat(service.list(RoleName.ALUMNI, null, "   ", 0, 10)).isSameAs(page);
+        verify(users, never()).search(any(), any(), any(), any());
+    }
+
     // ───── get ─────
+
+    @Test
+    void getForService_readsTheAccount_withoutAUserCheck() {
+        UserAccount account = target(RoleName.ETUDIANT, UserStatus.ACTIF);
+
+        assertThat(service.getForService(TARGET_ID)).isSameAs(account);
+        verifyNoInteractions(currentUser);
+    }
 
     @Test
     void get_returnsUser_afterAuthorizationCheck() {
