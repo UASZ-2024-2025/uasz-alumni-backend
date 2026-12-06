@@ -97,9 +97,12 @@ public class RegistrationService {
             throw new RoleNotAllowedException();
         }
         if (users.existsByEmail(email)) {
-            users.findByEmail(email)
-                    .filter(holder -> holder.claimAccountExistsMail(clock.instant(), ACCOUNT_EXISTS_MAIL_INTERVAL))
-                    .ifPresent(holder -> events.publishEvent(new AccountExistsEmailRequested(email, holder.getFirstName())));
+            // au plus un email par heure et par adresse, réservé atomiquement en base
+            Instant now = clock.instant();
+            if (users.claimAccountExistsMail(email, now, now.minus(ACCOUNT_EXISTS_MAIL_INTERVAL)) == 1) {
+                users.findByEmail(email).ifPresent(holder ->
+                        events.publishEvent(new AccountExistsEmailRequested(email, holder.getFirstName())));
+            }
             return java.util.Optional.empty();
         }
 

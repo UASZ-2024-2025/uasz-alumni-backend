@@ -130,6 +130,17 @@
       <artifactId>spring-boot-starter-webmvc-test</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- @DataJpaTest sur H2 : requêtes JPQL du dépôt vérifiées contre une vraie base -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-jpa-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <scope>test</scope>
+    </dependency>
     <!-- SecurityMockMvcRequestPostProcessors (tests de contrôleur authentifiés) -->
     <dependency>
       <groupId>org.springframework.security</groupId>

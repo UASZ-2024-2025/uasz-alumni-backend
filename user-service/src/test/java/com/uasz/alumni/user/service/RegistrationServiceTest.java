@@ -99,6 +99,8 @@ class RegistrationServiceTest {
     @Test
     void register_duplicateEmail_createsNothing_andWarnsTheHolderByEmail() {
         when(users.existsByEmail("awa.diop@uasz.sn")).thenReturn(true);
+        when(users.claimAccountExistsMail("awa.diop@uasz.sn", NOW, NOW.minus(RegistrationService.ACCOUNT_EXISTS_MAIL_INTERVAL)))
+                .thenReturn(1);
         when(users.findByEmail("awa.diop@uasz.sn")).thenReturn(java.util.Optional.of(
                 new UserAccount("awa.diop@uasz.sn", "H", "Awa", "Diop", RoleName.ETUDIANT, UserStatus.ACTIF, NOW)));
 
@@ -109,27 +111,15 @@ class RegistrationServiceTest {
     }
 
     @Test
-    void register_duplicateEmail_sendsAtMostOneWarningPerHour() {
-        UserAccount holder = new UserAccount("awa.diop@uasz.sn", "H", "Awa", "Diop", RoleName.ETUDIANT, UserStatus.ACTIF, NOW);
-        holder.claimAccountExistsMail(NOW.minusSeconds(600), RegistrationService.ACCOUNT_EXISTS_MAIL_INTERVAL);
+    void register_duplicateEmail_sendsNothingWhenAWarningLeftWithinTheHour() {
         when(users.existsByEmail("awa.diop@uasz.sn")).thenReturn(true);
-        when(users.findByEmail("awa.diop@uasz.sn")).thenReturn(java.util.Optional.of(holder));
+        when(users.claimAccountExistsMail("awa.diop@uasz.sn", NOW, NOW.minus(RegistrationService.ACCOUNT_EXISTS_MAIL_INTERVAL)))
+                .thenReturn(0);
 
         assertThat(service.register(request("awa.diop@uasz.sn", RoleName.ETUDIANT))).isEmpty();
 
+        verify(users, never()).findByEmail(any());
         verify(events, never()).publishEvent(any(AccountExistsEmailRequested.class));
-    }
-
-    @Test
-    void register_duplicateEmail_warnsAgainOnceTheIntervalHasPassed() {
-        UserAccount holder = new UserAccount("awa.diop@uasz.sn", "H", "Awa", "Diop", RoleName.ETUDIANT, UserStatus.ACTIF, NOW);
-        holder.claimAccountExistsMail(NOW.minusSeconds(3601), RegistrationService.ACCOUNT_EXISTS_MAIL_INTERVAL);
-        when(users.existsByEmail("awa.diop@uasz.sn")).thenReturn(true);
-        when(users.findByEmail("awa.diop@uasz.sn")).thenReturn(java.util.Optional.of(holder));
-
-        service.register(request("awa.diop@uasz.sn", RoleName.ETUDIANT));
-
-        verify(events).publishEvent(new AccountExistsEmailRequested("awa.diop@uasz.sn", "Awa"));
     }
 
     @Test
