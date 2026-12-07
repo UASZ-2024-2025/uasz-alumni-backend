@@ -25,6 +25,21 @@ class ConfirmationEmailListenerTest {
     }
 
     @Test
+    void warnsTheHolderOfAnExistingAccount() {
+        new ConfirmationEmailListener(emailService).onAccountExists(new AccountExistsEmailRequested("awa.diop@uasz.sn", "Awa"));
+
+        verify(emailService).sendAccountAlreadyExistsEmail("awa.diop@uasz.sn", "Awa");
+    }
+
+    @Test
+    void anSmtpFailureOnTheExistingAccountEmailNeverPropagates() {
+        doThrow(new IllegalStateException("SMTP down")).when(emailService).sendAccountAlreadyExistsEmail("awa.diop@uasz.sn", "Awa");
+
+        assertThatCode(() -> new ConfirmationEmailListener(emailService)
+                .onAccountExists(new AccountExistsEmailRequested("awa.diop@uasz.sn", "Awa"))).doesNotThrowAnyException();
+    }
+
+    @Test
     void anSmtpFailureNeverPropagates() {
         doThrow(new IllegalStateException("SMTP down"))
                 .when(emailService).sendConfirmationEmail("awa.diop@uasz.sn", "Awa", "jeton-en-clair");

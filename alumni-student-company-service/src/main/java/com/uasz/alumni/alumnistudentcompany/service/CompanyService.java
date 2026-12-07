@@ -117,7 +117,12 @@ public class CompanyService {
         }
 
         if (request.getName() != null) {
-            entity.setName(requireText(request.getName(), "name"));
+            String name = requireText(request.getName(), "name");
+            if (!name.equals(entity.getName())) {
+                entity.setName(name);
+                // les offres gardent une copie du nom : job-offer-service est prévenu après le commit (ALUM-271)
+                events.publishEvent(new CompanyRenamed(entity.getId(), name));
+            }
         }
         if (request.getSector() != null) {
             entity.setSector(requireText(request.getSector(), "sector"));

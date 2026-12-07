@@ -60,6 +60,7 @@ class InternalControllerTest {
     @MockitoBean UserAccountRepository users;
     @MockitoBean JwtService jwtService;
     @MockitoBean CompanyLinkService links;
+    @MockitoBean com.uasz.alumni.user.service.UserService userService;
 
     private final UUID userId = UUID.randomUUID();
     private final UUID companyId = UUID.randomUUID();
@@ -97,6 +98,21 @@ class InternalControllerTest {
                 .andExpect(jsonPath("$.id").value(userId.toString()))
                 .andExpect(jsonPath("$.companyId").value(companyId.toString()));
         verify(links).linkCompany(eq(userId), eq(companyId));
+    }
+
+    @Test
+    void unServiceLitLeCompte_maisPasUnUtilisateur() throws Exception {
+        UserAccount compte = account(userId, "awa@zig.univ.sn", RoleName.ETUDIANT, UserStatus.ACTIF);
+        compte.updateProfile("Awa", "Diop", "+221 77 000 00 00", null, null);
+        when(userService.getForService(userId)).thenReturn(compte);
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/v1/internal/users/" + userId).header(HttpHeaders.AUTHORIZATION, "Bearer service"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phone").value("+221 77 000 00 00"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/v1/internal/users/" + userId).header(HttpHeaders.AUTHORIZATION, "Bearer admin"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

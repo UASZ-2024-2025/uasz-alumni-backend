@@ -6,7 +6,7 @@ info:
     ainsi que de la gestion et de la distribution des notifications (In-App, Email, Push).
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.35.0
+  version: 1.39.0
 servers:
   - url: https://api.alumni-uasz.sn/notification-messaging-service/v1
     description: Serveur de production
@@ -99,7 +99,9 @@ paths:
       summary: Envoyer un message privé à un utilisateur
       description: |
         Texte, sticker ou pièce jointe (voir `SendMessageRequest`). 503 `ATTACHMENTS_DISABLED` pour une pièce jointe
-        quand le stockage n'est pas configuré.
+        quand le stockage n'est pas configuré. 404 `RECIPIENT_NOT_FOUND` si le destinataire n'a pas de compte
+        (vérifié auprès de user-service ; si user-service ne répond pas, le message part quand même).
+        Le destinataire reçoit une notification `MESSAGE_RECEIVED` pour le premier message non lu d'une conversation.
       operationId: sendPrivateMessage
       parameters:
         - name: recipientId
@@ -125,6 +127,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
       security:

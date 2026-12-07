@@ -53,6 +53,9 @@ import org.springframework.test.context.transaction.TestTransaction;
         MessageAttachmentsIntegrationTest.Config.class})
 class MessageAttachmentsIntegrationTest {
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean UserDirectoryClient comptes;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean NotificationService notifications;
+
     private static final EmbeddedPostgres POSTGRES = demarrer();
     private static final String DOSSIER = "alumni-uasz/messages";
 
@@ -137,6 +140,7 @@ class MessageAttachmentsIntegrationTest {
 
     @BeforeEach
     void utilisateurs() {
+        org.mockito.Mockito.when(comptes.exists(org.mockito.ArgumentMatchers.any())).thenReturn(true);
         stockage.actif = true;
         stockage.injoignable = false;
         stockage.effaces.clear();

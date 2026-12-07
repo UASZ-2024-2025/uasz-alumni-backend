@@ -40,6 +40,7 @@ class UserServiceClientTest {
     private final ConcurrentLinkedQueue<Integer> replies = new ConcurrentLinkedQueue<>();
     private final List<Received> received = new CopyOnWriteArrayList<>();
     private volatile int last = 200;
+    private volatile String body = "{\"code\":\"X\",\"message\":\"x\"}";
 
     private record Received(String method, String path, String authorization, String body) {
     }
@@ -59,7 +60,7 @@ class UserServiceClientTest {
             Integer next = replies.poll();
             int status = next == null ? last : next;
             last = status;
-            byte[] json = "{\"code\":\"X\",\"message\":\"x\"}".getBytes(StandardCharsets.UTF_8);
+            byte[] json = this.body.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(status, json.length);
             exchange.getResponseBody().write(json);
@@ -116,6 +117,25 @@ class UserServiceClientTest {
         assertThat(claims.getIssuer()).isEqualTo("alumni-uasz-internal");
         assertThat(claims.getAudience()).containsExactly("user-service");
         assertThat(claims.get("role", String.class)).isEqualTo("SERVICE");
+    }
+
+    @Test
+    void litLeTelephoneDuCompte() {
+        body = "{\"id\":\"" + USER + "\",\"phone\":\"+221 77 000 00 00\"}";
+
+        withClient(client -> assertThat(client.findPhone(USER)).contains("+221 77 000 00 00"));
+
+        assertThat(received.getFirst().method()).isEqualTo("GET");
+        assertThat(received.getFirst().path()).isEqualTo("/v1/internal/users/" + USER);
+    }
+
+    @Test
+    void telephoneAbsentSiLeCompteNEnAPasOuSiUserServiceEchoue() {
+        body = "{\"id\":\"" + USER + "\",\"phone\":\"  \"}";
+        withClient(client -> assertThat(client.findPhone(USER)).isEmpty());
+
+        last = 503;
+        withClient(client -> assertThat(client.findPhone(USER)).isEmpty());
     }
 
     @Test

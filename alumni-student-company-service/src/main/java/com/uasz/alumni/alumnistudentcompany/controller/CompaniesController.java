@@ -3,12 +3,15 @@ package com.uasz.alumni.alumnistudentcompany.controller;
 import com.uasz.alumni.alumnistudentcompany.security.AuthenticatedUser;
 import com.uasz.alumni.alumnistudentcompany.service.CompanyOwnerService;
 import com.uasz.alumni.alumnistudentcompany.service.CompanyService;
+import com.uasz.alumni.alumnistudentcompany.service.RecommendationService;
 import com.uasz.alumni.alumnistudentcompany.spi.api.CompaniesApi;
 import com.uasz.alumni.alumnistudentcompany.spi.model.Company;
 import com.uasz.alumni.alumnistudentcompany.spi.model.CompanyCreateRequest;
 import com.uasz.alumni.alumnistudentcompany.spi.model.CompanyOwnerRequest;
 import com.uasz.alumni.alumnistudentcompany.spi.model.CompanyPagedResponse;
 import com.uasz.alumni.alumnistudentcompany.spi.model.CompanyUpdateRequest;
+import com.uasz.alumni.alumnistudentcompany.spi.model.ReceivedRecommendation;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,10 +26,19 @@ public class CompaniesController implements CompaniesApi {
 
     private final CompanyService service;
     private final CompanyOwnerService owners;
+    private final RecommendationService recommendations;
 
-    public CompaniesController(CompanyService service, CompanyOwnerService owners) {
+    public CompaniesController(CompanyService service, CompanyOwnerService owners,
+                               RecommendationService recommendations) {
         this.service = service;
         this.owners = owners;
+        this.recommendations = recommendations;
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ENTREPRISE')")
+    public ResponseEntity<List<ReceivedRecommendation>> getMyCompanyRecommendations() {
+        return ResponseEntity.ok(recommendations.receivedBy(caller()));
     }
 
     @Override

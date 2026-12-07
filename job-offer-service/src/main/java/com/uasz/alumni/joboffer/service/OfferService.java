@@ -5,6 +5,7 @@ import com.uasz.alumni.joboffer.exceptions.ApiException;
 import com.uasz.alumni.joboffer.model.Offer;
 import com.uasz.alumni.joboffer.repository.JobApplicationRepository;
 import com.uasz.alumni.joboffer.repository.OfferRepository;
+import com.uasz.alumni.joboffer.repository.ProposalRepository;
 import com.uasz.alumni.joboffer.security.AuthenticatedUser;
 import com.uasz.alumni.joboffer.spi.model.JobOfferCreateRequest;
 import com.uasz.alumni.joboffer.spi.model.JobOfferUpdateRequest;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -59,17 +61,21 @@ public class OfferService {
     private static final int SALARY_MAX = 100;
     private static final int SKILL_MAX = 100;
     private static final int SKILLS_MAX_COUNT = 30;
+    private static final Pattern SKILL_SEPARATORS = Pattern.compile("[,;\n]");
     private static final int DURATION_MAX_MONTHS = 120;
+    private static final int COMPANY_NAME_MAX = 255;
 
     private final OfferRepository offers;
     private final JobApplicationRepository applications;
+    private final ProposalRepository proposals;
     private final CompanyClient companies;
     private final Clock clock;
 
-    public OfferService(OfferRepository offers, JobApplicationRepository applications, CompanyClient companies,
-                        Clock clock) {
+    public OfferService(OfferRepository offers, JobApplicationRepository applications, ProposalRepository proposals,
+                        CompanyClient companies, Clock clock) {
         this.offers = offers;
         this.applications = applications;
+        this.proposals = proposals;
         this.companies = companies;
         this.clock = clock;
     }
@@ -139,10 +145,23 @@ public class OfferService {
     @Transactional(readOnly = true)
     public Offer get(UUID id, AuthenticatedUser caller) {
         Offer offer = find(id);
-        if (offer.getStatus() != OfferStatus.OPEN && !canManage(offer, caller)) {
+        if (offer.getStatus() != OfferStatus.OPEN && !canManage(offer, caller) && !isConcerned(offer, caller)) {
             throw notFound(id); // ne révèle pas l'existence d'une offre non publique
         }
         return offer;
+    }
+
+    /** Un candidat, ou le destinataire d'une proposition, relit l'offre même fermée (ALUM-271). */
+    private boolean isConcerned(Offer offer, AuthenticatedUser caller) {
+        return caller != null && caller.id() != null
+                && (applications.existsByOfferIdAndStudentId(offer.getId(), caller.id())
+                    || proposals.existsByOfferIdAndStudentId(offer.getId(), caller.id()));
+    }
+
+    /** Appel interne d'alumni-student-company-service : la fiche entreprise a changé de nom (ALUM-271). */
+    @Transactional
+    public int renameCompany(UUID companyId, String name) {
+        return offers.renameCompany(companyId, requireText(name, "name", COMPANY_NAME_MAX));
     }
 
     // ───── publication ─────
@@ -379,16 +398,23 @@ public class OfferService {
         Set<String> result = new LinkedHashSet<>();
         Set<String> seen = new HashSet<>();
         if (raw != null) {
+            // Une liste collée dans une seule saisie (« Java, Spring ; SQL ») donne une compétence par élément :
+            // sinon elle ne correspond à aucun profil et l'offre n'a aucun candidat suggéré.
             for (String value : raw) {
-                if (value == null || value.isBlank()) {
+                if (value == null) {
                     continue;
                 }
-                String skill = value.trim();
-                if (skill.length() > SKILL_MAX) {
-                    throw bad("VALIDATION_ERROR", "Une compétence ne doit pas dépasser " + SKILL_MAX + " caractères");
-                }
-                if (seen.add(skill.toLowerCase(Locale.ROOT))) {
-                    result.add(skill);
+                for (String part : SKILL_SEPARATORS.split(value)) {
+                    String skill = part.trim();
+                    if (skill.isEmpty()) {
+                        continue;
+                    }
+                    if (skill.length() > SKILL_MAX) {
+                        throw bad("VALIDATION_ERROR", "Une compétence ne doit pas dépasser " + SKILL_MAX + " caractères");
+                    }
+                    if (seen.add(skill.toLowerCase(Locale.ROOT))) {
+                        result.add(skill);
+                    }
                 }
             }
         }

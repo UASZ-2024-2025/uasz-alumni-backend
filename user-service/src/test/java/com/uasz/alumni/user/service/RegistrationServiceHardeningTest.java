@@ -50,7 +50,7 @@ class RegistrationServiceHardeningTest {
         when(users.saveAndFlush(any(UserAccount.class))).thenAnswer(inv -> inv.getArgument(0));
 
         UserAccount created = service.register(
-                new RegisterRequest("Diop", "Awa", "Awa@UASZ.sn ", "motdepasse1", RoleName.ALUMNI));
+                new RegisterRequest("Diop", "Awa", "Awa@UASZ.sn ", "motdepasse1", RoleName.ALUMNI)).orElseThrow();
 
         assertThat(created.getCreatedAt()).isEqualTo(NOW);
         assertThat(created.getEmail()).isEqualTo("awa@uasz.sn");

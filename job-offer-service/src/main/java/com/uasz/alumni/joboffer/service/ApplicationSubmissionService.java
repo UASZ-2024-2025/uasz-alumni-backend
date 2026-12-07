@@ -87,6 +87,25 @@ public class ApplicationSubmissionService {
     }
 
     /**
+     * Retrait par l'étudiant (ALUM-271) : tant que la candidature n'est pas décidée (acceptée ou refusée).
+     * Elle est supprimée : l'étudiant peut postuler de nouveau tant que l'offre est ouverte.
+     */
+    @Transactional
+    public void withdraw(UUID applicationId, AuthenticatedUser caller) {
+        JobApplication application = applications.findById(applicationId).orElseThrow(() -> new ApiException(
+                HttpStatus.NOT_FOUND, "APPLICATION_NOT_FOUND", "Candidature introuvable : " + applicationId));
+        if (!STUDENT.equals(caller.role()) || !application.getStudentId().equals(caller.id())) {
+            throw forbidden("Seul l'étudiant auteur de la candidature peut la retirer");
+        }
+        if (application.getStatus() == ApplicationStatus.ACCEPTED
+                || application.getStatus() == ApplicationStatus.REJECTED) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "APPLICATION_DECIDED",
+                    "Cette candidature a déjà reçu une réponse : elle ne peut plus être retirée");
+        }
+        applications.delete(application);
+    }
+
+    /**
      * Étudiant : ses propres candidatures uniquement ({@code studentId} absent ou égal à son compte).
      * Administrateur : celles d'un étudiant, ou toutes.
      */

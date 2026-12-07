@@ -2,7 +2,9 @@ package com.uasz.alumni.joboffer.service;
 
 import com.uasz.alumni.joboffer.exceptions.ApiException;
 import com.uasz.alumni.joboffer.model.Offer;
+import com.uasz.alumni.joboffer.model.JobApplication;
 import com.uasz.alumni.joboffer.model.ProposalEntity;
+import com.uasz.alumni.joboffer.repository.JobApplicationRepository;
 import com.uasz.alumni.joboffer.repository.OfferRepository;
 import com.uasz.alumni.joboffer.repository.ProposalRepository;
 import com.uasz.alumni.joboffer.security.AuthenticatedUser;
@@ -26,7 +28,10 @@ import org.springframework.web.client.RestClientException;
  * ALUM-174 : propositions directes d'offres aux étudiants.
  *
  * <ul>
- *   <li>Un recruteur (auteur de l'offre, ou administrateur) propose une offre ouverte à un étudiant.</li>
+ *   <li>L'auteur de l'offre ou un administrateur propose une offre ouverte à un étudiant ; un Alumni peut
+ *       proposer n'importe quelle offre ouverte (parrainage, ALUM-271). Pas de proposition à un étudiant
+ *       qui a déjà postulé (409).</li>
+ *   <li>Accepter une proposition crée la candidature de l'étudiant (ALUM-271).</li>
  *   <li>L'étudiant destinataire est notifié ({@code NEW_JOB_PROPOSAL}) et peut accepter ou refuser.</li>
  *   <li>Les propositions restées {@code PENDING} au-delà de leur échéance expirent automatiquement ({@code EXPIRED}).</li>
  * </ul>
@@ -37,20 +42,24 @@ public class ProposalService {
     static final int MAX_MESSAGE_LENGTH = 2000;
     private static final String STUDENT = "ETUDIANT";
     private static final String ADMIN = "ADMINISTRATEUR";
+    private static final String ALUMNI = "ALUMNI";
 
     private final OfferRepository offers;
     private final ProposalRepository proposals;
+    private final JobApplicationRepository applications;
     private final ApplicationEventPublisher events;
     private final StudentDirectory students;
     private final int expirationDays;
 
     public ProposalService(OfferRepository offers,
                            ProposalRepository proposals,
+                           JobApplicationRepository applications,
                            ApplicationEventPublisher events,
                            StudentDirectory students,
                            @Value("${proposals.expiration-days:14}") int expirationDays) {
         this.offers = offers;
         this.proposals = proposals;
+        this.applications = applications;
         this.events = events;
         this.students = students;
         this.expirationDays = Math.max(1, expirationDays);
@@ -86,9 +95,9 @@ public class ProposalService {
         }
         Offer offer = offers.findById(request.getOfferId()).orElseThrow(() -> new ApiException(
                 HttpStatus.NOT_FOUND, "OFFER_NOT_FOUND", "Offre introuvable : " + request.getOfferId()));
-        if (!ADMIN.equals(caller.role()) && !offer.isPublishedBy(caller.id())) {
+        if (!ADMIN.equals(caller.role()) && !ALUMNI.equals(caller.role()) && !offer.isPublishedBy(caller.id())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
-                    "Seul l'auteur de l'offre ou un administrateur peut proposer cette offre");
+                    "Seul l'auteur de l'offre, un Alumni ou un administrateur peut proposer cette offre");
         }
         LocalDate deadline = offer.getDeadline();
         if (offer.getStatus() != OfferStatus.OPEN || (deadline != null && deadline.isBefore(LocalDate.now()))) {
@@ -109,6 +118,10 @@ public class ProposalService {
         }
         if (proposals.existsByOfferIdAndStudentIdAndStatus(offer.getId(), student.userId(), ProposalStatus.PENDING)) {
             throw duplicateProposal();
+        }
+        if (applications.existsByOfferIdAndStudentId(offer.getId(), student.userId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "STUDENT_ALREADY_APPLIED",
+                    "Cet étudiant a déjà postulé à cette offre");
         }
 
         OffsetDateTime expiresAt = computeExpiration(deadline);
@@ -151,6 +164,9 @@ public class ProposalService {
                     "Transition de statut interdite : " + proposal.getStatus() + " -> " + newStatus);
         }
 
+        if (newStatus == ProposalStatus.ACCEPTED) {
+            applyFor(proposal, caller);
+        }
         proposal.respond(newStatus);
         events.publishEvent(new ProposalRespondedEvent(
                 proposal.getId(),
@@ -159,6 +175,26 @@ public class ProposalService {
                 proposal.getOffer().getTitle(),
                 newStatus));
         return proposal;
+    }
+
+    /**
+     * Accepter vaut candidature (ALUM-271) : l'offre doit encore être ouverte ; si l'étudiant a déjà postulé,
+     * sa candidature existante est gardée. Le recruteur de l'offre est notifié comme pour un dépôt normal.
+     */
+    private void applyFor(ProposalEntity proposal, AuthenticatedUser caller) {
+        Offer offer = proposal.getOffer();
+        LocalDate deadline = offer.getDeadline();
+        if (offer.getStatus() != OfferStatus.OPEN || (deadline != null && deadline.isBefore(LocalDate.now()))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "OFFER_NOT_OPEN",
+                    "Cette offre n'accepte plus de candidatures");
+        }
+        if (applications.existsByOfferIdAndStudentId(offer.getId(), caller.id())) {
+            return;
+        }
+        JobApplication application = applications.save(
+                new JobApplication(offer, caller.id(), displayName(caller), null, null));
+        events.publishEvent(new ApplicationSubmitted(application.getId(), offer.getPublisherId(), offer.getTitle(),
+                application.getStudentName()));
     }
 
     @Transactional

@@ -41,27 +41,79 @@ public class AlumniExperienceService {
      */
     @Transactional
     public Experience addExperience(UUID id, WorkExperienceRequest request, UUID callerUserId) {
-        UUID alumniId = resolveAlumniId(id);
-        Alumni alumni = alumniRepository.findByIdForUpdate(alumniId).orElseThrow(() -> alumniNotFound(alumniId));
-        if (!alumni.getUserId().equals(callerUserId)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
-                    "Seul le propriétaire du profil peut ajouter une expérience");
-        }
-
+        Alumni alumni = lockOwnedAlumni(id, callerUserId);
         boolean current = Boolean.TRUE.equals(request.getIsCurrent());
         validateDates(request, current);
 
         if (current) {
-            // Une seule isCurrent = true à la fois : l'ancienne expérience courante ne l'est plus.
-            experienceRepository.findByAlumniIdAndCurrentTrue(alumniId).forEach(Experience::unmarkCurrent);
-            // Hibernate exécute les INSERT avant les UPDATE au flush : on force les UPDATE d'abord,
-            // sinon l'index unique uq_work_experiences_one_current serait violé.
-            experienceRepository.flush();
+            unmarkOtherCurrent(alumni.getId(), null);
             alumni.updateCurrentJob(request.getCompanyName(), request.getPosition());
         }
+        return experienceRepository.save(new Experience(alumni.getId(), request.getCompanyName(),
+                request.getPosition(), request.getStartDate(), request.getEndDate(), current, request.getDescription()));
+    }
 
-        return experienceRepository.save(new Experience(alumniId, request.getCompanyName(), request.getPosition(),
-                request.getStartDate(), request.getEndDate(), current, request.getDescription()));
+    /**
+     * Modifie une expérience de l'Alumni appelant (ALUM-271) : c'est ainsi qu'il déclare la fin d'un emploi
+     * ({@code isCurrent} = false et une date de fin). Le poste actuel du profil suit l'expérience courante.
+     */
+    @Transactional
+    public Experience updateExperience(UUID id, UUID experienceId, WorkExperienceRequest request, UUID callerUserId) {
+        Alumni alumni = lockOwnedAlumni(id, callerUserId);
+        Experience experience = findExperience(alumni.getId(), experienceId);
+        boolean current = Boolean.TRUE.equals(request.getIsCurrent());
+        validateDates(request, current);
+
+        boolean wasCurrent = experience.isCurrent();
+        if (current) {
+            unmarkOtherCurrent(alumni.getId(), experienceId);
+        }
+        experience.update(request.getCompanyName(), request.getPosition(), request.getStartDate(),
+                request.getEndDate(), current, request.getDescription());
+        if (current) {
+            alumni.updateCurrentJob(request.getCompanyName(), request.getPosition());
+        } else if (wasCurrent) {
+            // fin de l'emploi actuel : l'Alumni n'a plus de poste déclaré
+            alumni.updateCurrentJob(null, null);
+        }
+        return experience;
+    }
+
+    @Transactional
+    public void deleteExperience(UUID id, UUID experienceId, UUID callerUserId) {
+        Alumni alumni = lockOwnedAlumni(id, callerUserId);
+        Experience experience = findExperience(alumni.getId(), experienceId);
+        experienceRepository.delete(experience);
+        if (experience.isCurrent()) {
+            alumni.updateCurrentJob(null, null);
+        }
+    }
+
+    private Alumni lockOwnedAlumni(UUID id, UUID callerUserId) {
+        UUID alumniId = resolveAlumniId(id);
+        Alumni alumni = alumniRepository.findByIdForUpdate(alumniId).orElseThrow(() -> alumniNotFound(alumniId));
+        if (!alumni.getUserId().equals(callerUserId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
+                    "Seul le propriétaire du profil peut modifier son parcours");
+        }
+        return alumni;
+    }
+
+    private Experience findExperience(UUID alumniId, UUID experienceId) {
+        return experienceRepository.findByIdAndAlumniId(experienceId, alumniId).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, "EXPERIENCE_NOT_FOUND", "Expérience introuvable : " + experienceId));
+    }
+
+    /**
+     * Une seule isCurrent = true à la fois : l'ancienne expérience courante ne l'est plus. Hibernate exécute les
+     * INSERT avant les UPDATE au flush : on force les UPDATE d'abord, sinon l'index unique
+     * uq_work_experiences_one_current serait violé.
+     */
+    private void unmarkOtherCurrent(UUID alumniId, UUID keptId) {
+        experienceRepository.findByAlumniIdAndCurrentTrue(alumniId).stream()
+                .filter(e -> !e.getId().equals(keptId))
+                .forEach(Experience::unmarkCurrent);
+        experienceRepository.flush();
     }
 
     private static void validateDates(WorkExperienceRequest request, boolean current) {

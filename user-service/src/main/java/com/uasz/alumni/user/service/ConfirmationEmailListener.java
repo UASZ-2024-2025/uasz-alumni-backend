@@ -33,4 +33,14 @@ public class ConfirmationEmailListener {
             log.error("Échec d'envoi de l'email de confirmation ({})", e.getClass().getSimpleName());
         }
     }
+
+    @Async("mailExecutor")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onAccountExists(AccountExistsEmailRequested event) {
+        try {
+            emailService.sendAccountAlreadyExistsEmail(event.email(), event.firstName());
+        } catch (RuntimeException e) {
+            log.error("Échec d'envoi de l'email « compte existant » ({})", e.getClass().getSimpleName());
+        }
+    }
 }

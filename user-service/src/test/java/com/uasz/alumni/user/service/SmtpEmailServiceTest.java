@@ -35,4 +35,17 @@ class SmtpEmailServiceTest {
                 .contains("http://localhost:4200/confirmation-email?token=tok123")
                 .contains("24 heures");
     }
+
+    @Test
+    void sendAccountAlreadyExistsEmail_pointsToPasswordReset() {
+        AppProperties properties = new AppProperties("http://localhost:4200", "no-reply@alumni-uasz.sn", Duration.ofHours(24));
+
+        new SmtpEmailService(mailSender, properties).sendAccountAlreadyExistsEmail("awa.diop@uasz.sn", "Awa");
+
+        ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(sent.capture());
+        assertThat(sent.getValue().getTo()).containsExactly("awa.diop@uasz.sn");
+        assertThat(sent.getValue().getSubject()).contains("déjà un compte");
+        assertThat(sent.getValue().getText()).contains("Bonjour Awa").contains("http://localhost:4200/mot-de-passe-oublie");
+    }
 }

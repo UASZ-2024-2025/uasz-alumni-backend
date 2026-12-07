@@ -34,6 +34,7 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                .requestMatchers(p + "/internal/**").hasRole(JwtService.SERVICE_ROLE)
                 .requestMatchers(HttpMethod.GET, p + "/offers", p + "/offers/*").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e

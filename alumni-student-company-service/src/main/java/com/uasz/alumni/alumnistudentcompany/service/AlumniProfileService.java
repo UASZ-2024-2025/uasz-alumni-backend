@@ -12,6 +12,7 @@ import com.uasz.alumni.alumnistudentcompany.model.Alumni;
 import com.uasz.alumni.alumnistudentcompany.repository.AlumniRepository;
 import com.uasz.alumni.alumnistudentcompany.spi.model.AlumniProfile;
 import com.uasz.alumni.alumnistudentcompany.spi.model.AlumniProfileUpdateRequest;
+import java.time.Year;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -72,8 +73,9 @@ public class AlumniProfileService {
         }
 
         Integer year = request.getGraduationYear();
-        if (year != null && (year < 1900 || year > 2100)) {
-            throw badRequest("graduationYear doit être compris entre 1900 et 2100");
+        int maxYear = Year.now().getValue();
+        if (year != null && (year < 1900 || year > maxYear)) {
+            throw badRequest("graduationYear doit être compris entre 1900 et " + maxYear);
         }
         String specialty = clean("specialty", request.getSpecialty(), MAX_SPECIALTY_LENGTH);
         String linkedinUrl = clean("linkedinUrl", request.getLinkedinUrl(), MAX_URL_LENGTH);

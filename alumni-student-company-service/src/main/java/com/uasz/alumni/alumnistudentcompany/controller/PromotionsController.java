@@ -34,6 +34,19 @@ public class PromotionsController implements PromotionsApi {
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMINISTRATEUR')")
+    public ResponseEntity<Promotion> updatePromotion(UUID id, PromotionCreateRequest promotionCreateRequest) {
+        return ResponseEntity.ok(service.update(id, promotionCreateRequest));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ADMINISTRATEUR')")
+    public ResponseEntity<Void> deletePromotion(UUID id) {
+        service.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     public ResponseEntity<List<StudentProfile>> getPromotionGraduates(UUID id) {
         return ResponseEntity.ok(service.graduates(id));
     }

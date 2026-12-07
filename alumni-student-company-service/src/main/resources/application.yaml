@@ -65,6 +65,18 @@ user-service:
     multiplier: 2
     max-delay-ms: 5000
 
+# Client de job-offer-service : nom d'une entreprise reporté sur ses offres (ALUM-271).
+# ADR-0006 : REST, jeton de service, timeouts, retry, appel non bloquant (après le commit, en asynchrone).
+job-offer-service:
+  base-url: ${JOB_OFFER_SERVICE_URL:http://localhost:8083/v1}
+  connect-timeout: 2s
+  read-timeout: 3s
+  retry:
+    max-retries: 3
+    delay-ms: 500
+    multiplier: 2
+    max-delay-ms: 5000
+
 # Client de notification-messaging-service (ALUM-119, ADR-0006 : jeton de service, timeouts, retry, non bloquant)
 notification:
   base-url: ${NOTIFICATION_SERVICE_URL}

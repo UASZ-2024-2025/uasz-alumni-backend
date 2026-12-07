@@ -43,11 +43,11 @@ public class AuthController implements AuthApi {
     // ================= AL-18 : INSCRIPTION =================
 
     @Override
-    public ResponseEntity<User> registerUser(RegisterRequest registerRequest) {
-        UserAccount account = registration.register(registerRequest);
-
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(UserMapper.toApi(account));
+    public ResponseEntity<MessageResponse> registerUser(RegisterRequest registerRequest) {
+        registration.register(registerRequest);
+        // même réponse si l'adresse a déjà un compte : son titulaire est prévenu par email (ALUM-271)
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(new MessageResponse()
+                .message("Si cette adresse peut être inscrite, un email de confirmation vient de vous être envoyé."));
     }
 
     @Override

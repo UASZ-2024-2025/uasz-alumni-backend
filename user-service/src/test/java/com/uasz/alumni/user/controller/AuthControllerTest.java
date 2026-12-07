@@ -57,15 +57,17 @@ class AuthControllerTest {
     }
 
     @Test
-    void registerUser_returns201_withMappedUser() {
+    void registerUser_returns202_sameMessageWhetherOrNotTheEmailExists() {
         RegisterRequest request = new RegisterRequest("Diop", "Awa", "awa.diop@uasz.sn", "motdepasse1", RoleName.ALUMNI);
-        when(registration.register(request)).thenReturn(user());
+        when(registration.register(request)).thenReturn(java.util.Optional.of(user()));
+        ResponseEntity<MessageResponse> created = controller.registerUser(request);
 
-        ResponseEntity<User> response = controller.registerUser(request);
+        when(registration.register(request)).thenReturn(java.util.Optional.empty());
+        ResponseEntity<MessageResponse> existing = controller.registerUser(request);
 
-        assertThat(response.getStatusCode().value()).isEqualTo(201);
-        assertThat(response.getBody().getId()).isEqualTo(ID);
-        assertThat(response.getBody().getEmail()).isEqualTo("awa.diop@uasz.sn");
+        assertThat(created.getStatusCode().value()).isEqualTo(202);
+        assertThat(existing.getStatusCode().value()).isEqualTo(202);
+        assertThat(created.getBody().getMessage()).isEqualTo(existing.getBody().getMessage());
     }
 
     @Test

@@ -85,6 +85,37 @@ class AlumniExperienceControllerTest {
     }
 
     @Test
+    void alumniModifieUneExperience() throws Exception {
+        UUID experienceId = UUID.randomUUID();
+        when(service.updateExperience(eq(alumniId), eq(experienceId), any(), eq(user))).thenReturn(
+                new Experience(alumniId, "Atos", "Lead Dev", LocalDate.of(2024, 1, 1), LocalDate.of(2025, 6, 30), false, null));
+
+        mvc.perform(as("alumni", org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .put(url + "/" + experienceId).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.position").value("Lead Dev"))
+                .andExpect(jsonPath("$.isCurrent").value(false));
+    }
+
+    @Test
+    void alumniSupprimeUneExperienceEt204() throws Exception {
+        UUID experienceId = UUID.randomUUID();
+
+        mvc.perform(as("alumni", org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete(url + "/" + experienceId)))
+                .andExpect(status().isNoContent());
+        verify(service).deleteExperience(alumniId, experienceId, user);
+    }
+
+    @Test
+    void etudiantNePeutPasSupprimerDExperience() throws Exception {
+        mvc.perform(as("etudiant", org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete(url + "/" + UUID.randomUUID())))
+                .andExpect(status().isForbidden());
+        verify(service, never()).deleteExperience(any(), any(), any());
+    }
+
+    @Test
     void datesIncoherentesDonnent400AvecUnMessage() throws Exception {
         when(service.addExperience(eq(alumniId), any(), eq(user))).thenThrow(new ApiException(
                 HttpStatus.BAD_REQUEST, "INVALID_EXPERIENCE",

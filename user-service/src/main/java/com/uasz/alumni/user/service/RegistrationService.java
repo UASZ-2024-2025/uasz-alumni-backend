@@ -38,6 +38,9 @@ public class RegistrationService {
     static final Set<RoleName> SELF_REGISTRATION_ROLES =
             EnumSet.of(RoleName.ALUMNI, RoleName.ETUDIANT, RoleName.ENSEIGNANT, RoleName.ENTREPRISE);
 
+    /** Rôles activés par un administrateur après la confirmation de l'adresse (ALUM-271). */
+    static final Set<RoleName> APPROVAL_ROLES = EnumSet.of(RoleName.ENSEIGNANT);
+
     /** Rôles qui ont un profil dans alumni-student-company-service, créé à l'activation du compte (ALUM-83). */
     static final Set<RoleName> PROFILE_ROLES = EnumSet.of(RoleName.ETUDIANT, RoleName.ALUMNI);
 
@@ -54,6 +57,9 @@ public class RegistrationService {
     private final AppProperties properties;
     private final Clock clock;
 
+    /** Au plus un email « compte existant » par heure et par adresse (ALUM-271). */
+    static final java.time.Duration ACCOUNT_EXISTS_MAIL_INTERVAL = java.time.Duration.ofHours(1);
+
     public RegistrationService(UserAccountRepository users,
                                EmailConfirmationTokenRepository tokens,
                                PasswordEncoder passwordEncoder,
@@ -68,9 +74,13 @@ public class RegistrationService {
         this.clock = clock;
     }
 
-    /** Crée le compte au statut EN_ATTENTE et déclenche l'envoi du lien de confirmation. */
+    /**
+     * Crée le compte au statut EN_ATTENTE et déclenche l'envoi du lien de confirmation. Si l'adresse a déjà un
+     * compte, rien n'est créé et son titulaire reçoit un email : la réponse est la même dans les deux cas, pour ne
+     * pas révéler quelles adresses sont inscrites (ALUM-271).
+     */
     @Transactional
-    public UserAccount register(RegisterRequest request) {
+    public java.util.Optional<UserAccount> register(RegisterRequest request) {
         if (request == null) {
             throw new InvalidRegistrationDataException("La demande d'inscription est obligatoire.");
         }
@@ -87,7 +97,13 @@ public class RegistrationService {
             throw new RoleNotAllowedException();
         }
         if (users.existsByEmail(email)) {
-            throw new EmailAlreadyUsedException();
+            // au plus un email par heure et par adresse, réservé atomiquement en base
+            Instant now = clock.instant();
+            if (users.claimAccountExistsMail(email, now, now.minus(ACCOUNT_EXISTS_MAIL_INTERVAL)) == 1) {
+                users.findByEmail(email).ifPresent(holder ->
+                        events.publishEvent(new AccountExistsEmailRequested(email, holder.getFirstName())));
+            }
+            return java.util.Optional.empty();
         }
 
         UserAccount account = new UserAccount(
@@ -104,13 +120,14 @@ public class RegistrationService {
         } catch (DataIntegrityViolationException e) {
             // seule la contrainte d'unicité de l'email signifie « déjà utilisé » ; toute autre violation est une vraie erreur
             if (violatesEmailUniqueness(e)) {
-                throw new EmailAlreadyUsedException();
+                // inscription concurrente avec la même adresse : l'autre demande a créé le compte et envoie son lien
+                return java.util.Optional.empty();
             }
             throw e;
         }
 
         issueConfirmationToken(account);
-        return account;
+        return java.util.Optional.of(account);
     }
 
     /**
@@ -133,8 +150,14 @@ public class RegistrationService {
         }
 
         token.markUsed(now);
-        account.activate(now);
         tokens.save(token);
+        if (APPROVAL_ROLES.contains(account.getRole())) {
+            // un enseignant confirme son adresse, puis attend qu'un administrateur valide son compte
+            account.verifyEmail(now);
+            users.save(account);
+            return;
+        }
+        account.activate(now);
         users.save(account);
 
         if (PROFILE_ROLES.contains(account.getRole())) {
@@ -157,7 +180,7 @@ public class RegistrationService {
             if (account.getStatus() == UserStatus.ACTIF) {
                 throw new AccountAlreadyActiveException();
             }
-            if (account.getStatus() == UserStatus.EN_ATTENTE) {
+            if (account.getStatus() == UserStatus.EN_ATTENTE && !account.isAwaitingApproval()) {
                 issueConfirmationToken(account);
             }
         });

@@ -155,4 +155,34 @@ class ApplicationSubmissionServiceTest {
         assertThatThrownBy(call::run).isInstanceOfSatisfying(ApiException.class,
                 e -> assertThat(e.getStatus()).isEqualTo(expected));
     }
+
+    @Test
+    void lEtudiantRetireSaCandidatureNonDecidee() {
+        JobApplication a = new JobApplication(offer, awa.id(), "Awa Ndiaye", null, null);
+        when(applications.findById(a.getId())).thenReturn(Optional.of(a));
+
+        service.withdraw(a.getId(), awa);
+
+        org.mockito.Mockito.verify(applications).delete(a);
+    }
+
+    @Test
+    void uneCandidatureDecideeNePeutPlusEtreRetiree() {
+        JobApplication a = new JobApplication(offer, awa.id(), "Awa Ndiaye", null, null);
+        a.changeStatus(com.uasz.alumni.joboffer.spi.model.ApplicationStatus.REJECTED);
+        when(applications.findById(a.getId())).thenReturn(Optional.of(a));
+
+        ApiException ex = org.junit.jupiter.api.Assertions.assertThrows(ApiException.class, () -> service.withdraw(a.getId(), awa));
+        org.junit.jupiter.api.Assertions.assertEquals("APPLICATION_DECIDED", ex.getCode());
+    }
+
+    @Test
+    void seulLAuteurRetireSaCandidature() {
+        JobApplication a = new JobApplication(offer, awa.id(), "Awa Ndiaye", null, null);
+        when(applications.findById(a.getId())).thenReturn(Optional.of(a));
+        AuthenticatedUser autre = new AuthenticatedUser(UUID.randomUUID(), "x@zig.univ.sn", "ETUDIANT");
+
+        ApiException ex = org.junit.jupiter.api.Assertions.assertThrows(ApiException.class, () -> service.withdraw(a.getId(), autre));
+        org.junit.jupiter.api.Assertions.assertEquals(org.springframework.http.HttpStatus.FORBIDDEN, ex.getStatus());
+    }
 }

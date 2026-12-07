@@ -76,6 +76,16 @@ class ApplicationsControllerTest {
     }
 
     @Test
+    void lEtudiantRetireSaCandidature() throws Exception {
+        UUID student = UUID.randomUUID();
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/v1/applications/" + application.getId()).with(token(student, "ETUDIANT")))
+                .andExpect(status().isNoContent());
+        verify(submissions).withdraw(eq(application.getId()), any());
+    }
+
+    @Test
     void unAdministrateurEstReconnuCommeTel() throws Exception {
         UUID adminId = UUID.randomUUID();
         when(review.listForOffer(eq(offer.getId()), any())).thenReturn(List.of());

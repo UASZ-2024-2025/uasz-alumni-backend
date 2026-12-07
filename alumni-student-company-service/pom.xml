@@ -20,7 +20,7 @@
     <java.version>21</java.version>
     <jjwt.version>0.12.6</jjwt.version>
     <pdfbox.version>3.0.8</pdfbox.version>
-    <alumni.spi.version>1.36.0</alumni.spi.version>
+    <alumni.spi.version>1.39.0</alumni.spi.version>
     <!-- Contrat consommé en client (PUT /internal/users/{id}/company, ALUM-168) -->
     <user-service.spi.version>1.5.0</user-service.spi.version>
     <!-- Contrat consommé en client (POST /notifications/send, ALUM-119 ; non-lus de la messagerie, ALUM-246) -->

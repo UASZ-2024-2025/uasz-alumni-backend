@@ -41,7 +41,9 @@ class OfferServiceTest {
     private final JobApplicationRepository applications = mock(JobApplicationRepository.class);
     private final CompanyClient companies = mock(CompanyClient.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-19T10:00:00Z"), ZoneOffset.UTC);
-    private final OfferService service = new OfferService(offers, applications, companies, clock);
+    private final com.uasz.alumni.joboffer.repository.ProposalRepository proposals =
+            mock(com.uasz.alumni.joboffer.repository.ProposalRepository.class);
+    private final OfferService service = new OfferService(offers, applications, proposals, companies, clock);
 
     private final UUID companyId = UUID.randomUUID();
     private final UUID managerId = UUID.randomUUID();
@@ -100,6 +102,13 @@ class OfferServiceTest {
         assertEquals(OfferStatus.OPEN, created.getStatus());
         assertEquals(List.of("Docker", "Java"), created.getRequiredSkills());
         assertEquals(TODAY.plusDays(10), created.getDeadline());
+    }
+
+    @Test
+    void uneListeColleeDansUneSeuleSaisieDonneUneCompetenceParElement() {
+        Offer created = service.create(request().requiredSkills(List.of("Java, Spring Boot ; SQL", "java")), manager);
+
+        assertEquals(List.of("Java", "Spring Boot", "SQL"), created.getRequiredSkills());
     }
 
     @Test
@@ -299,6 +308,26 @@ class OfferServiceTest {
         statusOf(() -> service.get(offer.getId(), stranger), HttpStatus.NOT_FOUND);
         assertEquals(offer, service.get(offer.getId(), manager));
         assertEquals(offer, service.get(offer.getId(), admin));
+    }
+
+    @Test
+    void unCandidatOuLeDestinataireDUnePropositionRelitLOffreFermee() {
+        Offer offer = existingOffer();
+        offer.changeStatus(OfferStatus.CLOSED);
+        AuthenticatedUser candidat = new AuthenticatedUser(UUID.randomUUID(), "c@zig.univ.sn", "ETUDIANT");
+        AuthenticatedUser destinataire = new AuthenticatedUser(UUID.randomUUID(), "d@zig.univ.sn", "ETUDIANT");
+        when(applications.existsByOfferIdAndStudentId(offer.getId(), candidat.id())).thenReturn(true);
+        when(proposals.existsByOfferIdAndStudentId(offer.getId(), destinataire.id())).thenReturn(true);
+
+        assertEquals(offer, service.get(offer.getId(), candidat));
+        assertEquals(offer, service.get(offer.getId(), destinataire));
+    }
+
+    @Test
+    void leRenommageDUneEntrepriseEstReporteSurSesOffres() {
+        service.renameCompany(companyId, "  Gaïndé Tech  ");
+
+        org.mockito.Mockito.verify(offers).renameCompany(companyId, "Gaïndé Tech");
     }
 
     @Test

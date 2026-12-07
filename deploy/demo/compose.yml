@@ -128,6 +128,9 @@ services:
     <<: *backend
     profiles: [vm-a]
     image: ${IMAGE_PREFIX:-ghcr.io/uasz-2024-2025/uasz-alumni-backend}/user-service:${USER_SERVICE_TAG:-develop}
+    # Port ouvert seulement sur l'IP privée : notification-messaging-service (vm-b) vérifie les destinataires
+    # des messages par /internal/users/{id}, jeton de service obligatoire (ALUM-271).
+    ports: ["${PRIVATE_BIND:-127.0.0.1}:8081:8081"]
     environment:
       <<: *backend-env
       SERVER_PORT: "8081"
@@ -172,6 +175,8 @@ services:
       USER_SERVICE_URL: http://user-service:8081/user-service/v1
       # vm-a : notifications (ALUM-119) et synthèse d'accueil Alumni (ALUM-246) sur vm-b (URL posée par bootstrap.sh)
       NOTIFICATION_SERVICE_URL: ${NOTIFICATION_SERVICE_URL:-http://notification-messaging-service:8085/notification-messaging-service/v1}
+      # vm-a : nouveau nom d'une entreprise reporté sur ses offres, sur vm-b (URL posée par bootstrap.sh, ALUM-271)
+      JOB_OFFER_SERVICE_URL: ${JOB_OFFER_SERVICE_URL:-http://job-offer-service:8083/job-offer-service/v1}
 
   # ------------------------------------------------------------------ vm-b
   job-offer-service:
@@ -218,6 +223,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://${DB_HOST:-db}:5432/notification_messaging_db
       SPRING_DATASOURCE_USERNAME: notification_messaging_svc
       SPRING_DATASOURCE_PASSWORD: ${NOTIFICATION_MESSAGING_DB_PASSWORD}
+      # vm-b : destinataire d'un message vérifié sur vm-a par l'IP privée (URL posée par bootstrap.sh, ALUM-271)
+      USER_SERVICE_URL: ${USER_SERVICE_URL:-http://user-service:8081/user-service/v1}
       # Pièces jointes des messages (ALUM-261) : media.env (relu depuis SSM par deploy.sh). Vide : désactivées.
       CLOUDINARY_URL: ${CLOUDINARY_URL:-}
       # Canal EMAIL (ALUM-135) : SMTP réel de mail.env. Sans lui (MAIL_HOST vide), les e-mails sont sautés :

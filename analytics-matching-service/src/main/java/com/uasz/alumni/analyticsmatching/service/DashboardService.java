@@ -14,23 +14,28 @@ import org.springframework.stereotype.Service;
 
 /**
  * ALUM-182 : calcul et mise en cache courte durée des statistiques globales du tableau de bord administrateur.
+ * Le taux d'insertion est le taux global du rapport d'insertion (ALUM-183) : une seule règle de calcul, sinon le
+ * tableau de bord et le rapport affiché juste en dessous donnent deux chiffres différents.
  */
 @Service
 public class DashboardService {
 
     private final DashboardStatsDataSource dataSource;
+    private final InsertionReportService insertionReport;
     private final Duration cacheTtl;
     private final Clock clock;
     private final AtomicReference<CachedStats> cache = new AtomicReference<>();
 
     @Autowired
-    public DashboardService(DashboardStatsDataSource dataSource,
+    public DashboardService(DashboardStatsDataSource dataSource, InsertionReportService insertionReport,
                             @Value("${analytics.dashboard.cache-ttl:PT5M}") Duration cacheTtl) {
-        this(dataSource, cacheTtl, Clock.systemUTC());
+        this(dataSource, insertionReport, cacheTtl, Clock.systemUTC());
     }
 
-    DashboardService(DashboardStatsDataSource dataSource, Duration cacheTtl, Clock clock) {
+    DashboardService(DashboardStatsDataSource dataSource, InsertionReportService insertionReport,
+                     Duration cacheTtl, Clock clock) {
         this.dataSource = dataSource;
+        this.insertionReport = insertionReport;
         this.cacheTtl = cacheTtl == null ? Duration.ZERO : cacheTtl;
         this.clock = clock;
     }
@@ -59,9 +64,7 @@ public class DashboardService {
 
     private DashboardStats compute(Instant now) {
         PlatformCounts counts = dataSource.fetchCounts();
-        float insertionRate = counts.alumniCount() > 0
-                ? Math.round((counts.employedAlumniCount() * 1000.0f) / counts.alumniCount()) / 10.0f
-                : 0.0f;
+        float insertionRate = insertionReport.buildReport(null, null).getOverallInsertionRate();
 
         return new DashboardStats()
                 .alumniCount(counts.alumniCount())

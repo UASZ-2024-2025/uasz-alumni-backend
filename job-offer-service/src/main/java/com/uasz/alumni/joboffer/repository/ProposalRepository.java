@@ -19,6 +19,9 @@ public interface ProposalRepository extends JpaRepository<ProposalEntity, UUID> 
 
     boolean existsByOfferIdAndStudentIdAndStatus(UUID offerId, UUID studentId, ProposalStatus status);
 
+    /** L'étudiant a reçu cette offre, quel que soit le statut : il peut encore la lire fermée (ALUM-271). */
+    boolean existsByOfferIdAndStudentId(UUID offerId, UUID studentId);
+
     /** Nombre de propositions envoyées par un recruteur, quel que soit leur statut (accueil entreprise, ALUM-249). */
     long countByRecruiterId(UUID recruiterId);
 

@@ -136,4 +136,39 @@ class PromotionServiceTest {
                 .isInstanceOf(ApiException.class)
                 .satisfies(e -> assertThat(statusOf(e)).isEqualTo(HttpStatus.NOT_FOUND));
     }
+
+    @Test
+    void modifierUnePromotionChangeAnneeEtSpecialite() {
+        PromotionEntity p = new PromotionEntity(2029, "faye");
+        when(promotions.findById(p.getId())).thenReturn(java.util.Optional.of(p));
+        when(promotions.saveAndFlush(p)).thenReturn(p);
+
+        Promotion modifiee = service.update(p.getId(),
+                new PromotionCreateRequest().academicYear(2024).specialty(" Génie Logiciel "));
+
+        org.junit.jupiter.api.Assertions.assertEquals(2024, modifiee.getAcademicYear());
+        org.junit.jupiter.api.Assertions.assertEquals("Génie Logiciel", modifiee.getSpecialty());
+    }
+
+    @Test
+    void modifierVersUnePromotionExistanteDonne409() {
+        PromotionEntity p = new PromotionEntity(2029, "faye");
+        when(promotions.findById(p.getId())).thenReturn(java.util.Optional.of(p));
+        when(promotions.existsByAcademicYearAndSpecialtyIgnoreCase(2024, "GL")).thenReturn(true);
+
+        com.uasz.alumni.alumnistudentcompany.exceptions.ApiException e = org.junit.jupiter.api.Assertions.assertThrows(
+                com.uasz.alumni.alumnistudentcompany.exceptions.ApiException.class,
+                () -> service.update(p.getId(), new PromotionCreateRequest().academicYear(2024).specialty("GL")));
+        org.junit.jupiter.api.Assertions.assertEquals(org.springframework.http.HttpStatus.CONFLICT, e.getStatus());
+    }
+
+    @Test
+    void supprimerUnePromotion() {
+        PromotionEntity p = new PromotionEntity(2029, "faye");
+        when(promotions.findById(p.getId())).thenReturn(java.util.Optional.of(p));
+
+        service.delete(p.getId());
+
+        org.mockito.Mockito.verify(promotions).delete(p);
+    }
 }

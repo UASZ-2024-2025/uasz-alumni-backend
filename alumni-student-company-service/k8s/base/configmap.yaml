@@ -13,3 +13,5 @@ data:
   USER_SERVICE_URL: http://user-service/user-service/v1
   # Notification de l'étudiant recommandé (ALUM-119) et non-lus de la synthèse d'accueil Alumni (ALUM-246) : Service K8s sur le port 80
   NOTIFICATION_SERVICE_URL: http://notification-messaging-service/notification-messaging-service/v1
+  # nouveau nom d'une entreprise reporté sur ses offres (ALUM-271)
+  JOB_OFFER_SERVICE_URL: http://job-offer-service/job-offer-service/v1

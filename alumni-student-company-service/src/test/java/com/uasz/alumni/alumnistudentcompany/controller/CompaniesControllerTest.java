@@ -45,6 +45,7 @@ class CompaniesControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean CompanyService service;
     @MockitoBean CompanyOwnerService owners;
+    @MockitoBean com.uasz.alumni.alumnistudentcompany.service.RecommendationService recommendations;
     @MockitoBean JwtService jwtService;
 
     private final UUID companyId = UUID.randomUUID();
@@ -71,6 +72,18 @@ class CompaniesControllerTest {
 
     private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder req, String body) {
         return req.contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    @Test
+    void lEntrepriseLitLesRecommandationsRecues() throws Exception {
+        when(recommendations.receivedBy(any())).thenReturn(java.util.List.of(
+                new com.uasz.alumni.alumnistudentcompany.spi.model.ReceivedRecommendation()
+                        .id(UUID.randomUUID()).studentId(UUID.randomUUID()).studentName("Awa Diop")
+                        .recommenderId(UUID.randomUUID()).createdAt(java.time.OffsetDateTime.now())));
+
+        mvc.perform(as("entreprise", get("/v1/companies/me/recommendations")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].studentName").value("Awa Diop"));
     }
 
     @Test

@@ -23,7 +23,7 @@ public class AnalyticsReportsController implements AnalyticsReportsApi {
     }
 
     @Override
-    @PreAuthorize("hasRole('ADMINISTRATEUR')")
+    @PreAuthorize("hasAnyRole('ADMINISTRATEUR','ENSEIGNANT')")
     public ResponseEntity<InsertionReportResponse> getInsertionReport(Integer graduationYear, String specialty) {
         return ResponseEntity.ok(insertionReportService.buildReport(graduationYear, specialty));
     }

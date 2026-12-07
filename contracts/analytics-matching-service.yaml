@@ -6,7 +6,7 @@ info:
     et offres d'emploi/stage, ainsi que de la génération des métriques statistiques pour le tableau de bord de l'administrateur.
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.37.0
+  version: 1.39.0
 servers:
   - url: https://api.alumni-uasz.sn/analytics-matching-service/v1
     description: Serveur de production
@@ -165,7 +165,7 @@ paths:
         - AnalyticsReports
       summary: Générer un rapport sur le taux d'insertion professionnelle
       description: |
-        Réservé à l'ADMINISTRATEUR. Une ligne par promotion (année de diplôme) et spécialité, de la promotion la plus
+        Accessible aux rôles `ADMINISTRATEUR` et `ENSEIGNANT`. Une ligne par promotion (année de diplôme) et spécialité, de la promotion la plus
         récente à la plus ancienne, puis par spécialité. Les deux filtres sont facultatifs et se cumulent.
 
         Règles de calcul :

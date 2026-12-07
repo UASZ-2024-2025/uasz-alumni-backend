@@ -106,11 +106,18 @@ class AnalyticsReportsControllerWebTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ETUDIANT", "ALUMNI", "ENSEIGNANT", "ENTREPRISE"})
+    @ValueSource(strings = {"ETUDIANT", "ALUMNI", "ENTREPRISE"})
     void insertion_jetonSansDroit_renvoie403(String role) throws Exception {
         mvc.perform(get(INSERTION_URL).header("Authorization", "Bearer " + token(role)))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(insertionReportService);
+    }
+
+    @Test
+    void insertion_enseignant_renvoie200() throws Exception {
+        when(insertionReportService.buildReport(null, null)).thenReturn(new InsertionReportResponse());
+        mvc.perform(get(INSERTION_URL).header("Authorization", "Bearer " + token("ENSEIGNANT")))
+                .andExpect(status().isOk());
     }
 
     @Test

@@ -80,6 +80,37 @@ class PrivateMessagingServiceIntegrationTest {
 
     @Autowired PrivateMessagingService service;
     @Autowired HorlogeReglable horloge;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean UserDirectoryClient comptes;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean NotificationService notifications;
+
+    @org.junit.jupiter.api.BeforeEach
+    void comptesExistants() {
+        org.mockito.Mockito.when(comptes.exists(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+    }
+
+    @Test
+    void unDestinataireInconnuDeUserServiceDonne404() {
+        UUID inconnu = UUID.randomUUID();
+        org.mockito.Mockito.when(comptes.exists(inconnu)).thenReturn(false);
+
+        refuse(() -> service.send(awa, inconnu, "Bonjour"), HttpStatus.NOT_FOUND, "RECIPIENT_NOT_FOUND");
+    }
+
+    @Test
+    void seulLePremierMessageNonLuEstNotifie() {
+        service.send(awa, moussa, "Bonjour");
+        service.send(awa, moussa, "Tu es là ?");
+        service.markAsRead(moussa, awa);
+        service.send(awa, moussa, "Merci !");
+
+        var envoyees = org.mockito.ArgumentCaptor.forClass(
+                com.uasz.alumni.notificationmessaging.spi.model.SendNotificationRequest.class);
+        org.mockito.Mockito.verify(notifications, org.mockito.Mockito.times(2)).send(envoyees.capture());
+        assertThat(envoyees.getValue().getUserId()).isEqualTo(moussa);
+        assertThat(envoyees.getValue().getType())
+                .isEqualTo(com.uasz.alumni.notificationmessaging.spi.model.NotificationType.MESSAGE_RECEIVED);
+        assertThat(envoyees.getValue().getReferenceId()).isEqualTo(awa.toString());
+    }
 
     private final UUID awa = UUID.randomUUID();
     private final UUID moussa = UUID.randomUUID();

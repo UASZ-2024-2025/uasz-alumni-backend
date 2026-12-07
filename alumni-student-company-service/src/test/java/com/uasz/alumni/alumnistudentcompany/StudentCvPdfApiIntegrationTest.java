@@ -47,6 +47,8 @@ class StudentCvPdfApiIntegrationTest {
     StudentProfileRepository students;
     @Autowired
     StudentCvRepository cvs;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.uasz.alumni.alumnistudentcompany.service.UserServiceClient users;
     @Value("${jwt.secret}")
     String secret;
     @Value("${jwt.issuer}")
@@ -63,7 +65,7 @@ class StudentCvPdfApiIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"MODERN_BLUE", "UASZ_VERT", "CLASSIC", "INCONNU"})
+    @ValueSource(strings = {"MODERN_BLUE", "UASZ_VERT", "CLASSIC"})
     void cvIsDownloadedAsPdf(String template) throws Exception {
         save("Developpeuse Java", template);
 
@@ -79,6 +81,37 @@ class StudentCvPdfApiIntegrationTest {
     }
 
     @Test
+    void thePhoneIsShownUnlessTheStudentHidesIt() throws Exception {
+        org.mockito.Mockito.when(users.findPhone(aminata.getUserId()))
+                .thenReturn(java.util.Optional.of("+221 77 123 45 67"));
+        save("Developpeuse Java", "CLASSIC");
+
+        assertThat(text(pdf())).contains("+221 77 123 45 67");
+
+        mvc.perform(put("/v1/students/{id}/cv", aminata.getId())
+                        .with(as(aminata.getUserId(), "ETUDIANT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"CV\",\"template\":\"CLASSIC\",\"language\":\"Français\",\"showPhone\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.showPhone").value(false));
+        org.mockito.Mockito.clearInvocations(users);
+
+        assertThat(text(pdf())).doesNotContain("+221 77 123 45 67");
+        org.mockito.Mockito.verifyNoInteractions(users);
+
+        // sans showPhone dans la requête, le choix enregistré est gardé
+        save("Data analyst", "CLASSIC");
+        mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(aminata.getUserId(), "ETUDIANT")))
+                .andExpect(jsonPath("$.showPhone").value(false));
+    }
+
+    private byte[] pdf() throws Exception {
+        return mvc.perform(get("/v1/students/{id}/cv/pdf", aminata.getId()).with(as(aminata.getUserId(), "ETUDIANT")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+    }
+
+    @Test
     void fileUrlPointsToAnUpToDatePdf() throws Exception {
         save("Premier titre", "MODERN_BLUE");
         save("Data analyst", "CLASSIC");
@@ -86,7 +119,7 @@ class StudentCvPdfApiIntegrationTest {
 
         mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(aminata.getUserId(), "ETUDIANT")))
                 .andExpect(jsonPath("$.fileUrl").value(path));
-        byte[] pdf = mvc.perform(get("/v1" + path).with(as(UUID.randomUUID(), "ENTREPRISE")))
+        byte[] pdf = mvc.perform(get("/v1" + path).with(as(UUID.randomUUID(), "ENSEIGNANT")))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
 
@@ -95,7 +128,7 @@ class StudentCvPdfApiIntegrationTest {
 
     @Test
     void longCvWithUnsupportedCharactersSpansSeveralPages() throws Exception {
-        String experience = "{\"companyName\":\"Entreprise\",\"description\":\"" + "Mission 😀 ".repeat(150) + "\"}";
+        String experience = "{\"companyName\":\"Entreprise\",\"position\":\"Stagiaire\",\"description\":\"" + "Mission 😀 ".repeat(150) + "\"}";
         mvc.perform(put("/v1/students/{id}/cv", aminata.getId())
                         .with(as(aminata.getUserId(), "ETUDIANT"))
                         .contentType(MediaType.APPLICATION_JSON)
