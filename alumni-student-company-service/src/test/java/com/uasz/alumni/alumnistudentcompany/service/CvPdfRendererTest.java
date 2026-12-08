@@ -87,6 +87,25 @@ class CvPdfRendererTest {
         assertThat(CvPdfRenderer.printable(null, null)).isEmpty();
     }
 
+    @Test
+    void thePhotoIsDecodedSmall_andAHugeOrBrokenImageFallsBackToInitials() throws Exception {
+        BufferedImage big = CvPdfRenderer.thumbnail(png(1600, 1200));
+        assertThat(big).isNotNull();
+        assertThat(Math.max(big.getWidth(), big.getHeight())).isLessThanOrEqualTo(CvPdfRenderer.PHOTO_SIDE);
+
+        assertThat(CvPdfRenderer.thumbnail("pas une image".getBytes())).isNull();
+        // en-tête PNG qui annonce 20 000 x 20 000 pixels : refusé sans décoder l'image
+        byte[] bomb = png(8, 8);
+        java.nio.ByteBuffer.wrap(bomb, 16, 8).putInt(20_000).putInt(20_000);
+        assertThat(CvPdfRenderer.thumbnail(bomb)).isNull();
+
+        CvPdfRenderer.Result result = renderer.render(cv("Français", "MODERN_BLUE"), awa, null, bomb);
+        try (PDDocument document = Loader.loadPDF(result.content())) {
+            assertThat(document.getPage(0).getResources().getXObjectNames()).isEmpty();
+            assertThat(new PDFTextStripper().getText(document)).contains("AN");
+        }
+    }
+
     private static CvResponse cv(String language, String template) {
         return new CvResponse().id(UUID.randomUUID()).title("Développeuse").template(template).language(language)
                 .summary("Back-end.")
@@ -101,7 +120,11 @@ class CvPdfRendererTest {
     }
 
     private static byte[] png() throws Exception {
-        BufferedImage image = new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB);
+        return png(8, 8);
+    }
+
+    private static byte[] png(int width, int height) throws Exception {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ImageIO.write(image, "png", out);
         return out.toByteArray();

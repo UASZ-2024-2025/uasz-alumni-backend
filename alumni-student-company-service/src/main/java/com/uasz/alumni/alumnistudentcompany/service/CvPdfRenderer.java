@@ -6,6 +6,8 @@ import com.uasz.alumni.alumnistudentcompany.spi.model.CvExperience;
 import com.uasz.alumni.alumnistudentcompany.spi.model.CvLanguage;
 import com.uasz.alumni.alumnistudentcompany.spi.model.CvResponse;
 import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -14,9 +16,14 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -24,6 +31,7 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName;
+import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.springframework.stereotype.Component;
 
@@ -104,6 +112,11 @@ public class CvPdfRenderer {
         }
     }
 
+    /** Côté maximal accepté pour l'image d'origine : au-delà, la photo est ignorée (image piégée). */
+    static final int MAX_SOURCE_SIDE = 12_000;
+    /** Côté visé pour la photo imprimée (cercle de 26 mm) : largement suffisant en 300 dpi. */
+    static final int PHOTO_SIDE = 400;
+
     /**
      * @param phone téléphone à afficher, ou {@code null}
      * @param photo photo du CV (JPEG ou PNG), ou {@code null} : les initiales la remplacent. Jamais dans un CV anglais.
@@ -111,15 +124,56 @@ public class CvPdfRenderer {
     public Result render(CvResponse cv, StudentProfileEntity student, String phone, byte[] photo) {
         boolean english = ENGLISH.equals(cv.getLanguage());
         Template template = Template.of(cv.getTemplate(), english);
+        // La photo prend exactement la place des initiales : la mise en page se cherche sans elle,
+        // puis la photo n'est décodée qu'une fois, réduite, pour la version retenue.
+        float[] chosen = FITS[FITS.length - 1];
+        boolean onePage = false;
         byte[] content = null;
         for (float[] fit : FITS) {
             Attempt attempt = new Attempt(template, fit[0], fit[1] * MM, today());
-            content = attempt.draw(cv, student, phone, english ? null : photo);
+            content = attempt.draw(cv, student, phone, null);
             if (!attempt.overflow) {
-                return new Result(content, true);
+                chosen = fit;
+                onePage = true;
+                break;
             }
         }
-        return new Result(content, false);
+        BufferedImage portrait = english || photo == null ? null : thumbnail(photo);
+        if (portrait != null) {
+            content = new Attempt(template, chosen[0], chosen[1] * MM, today()).draw(cv, student, phone, portrait);
+        }
+        return new Result(content, onePage);
+    }
+
+    /**
+     * Photo réduite à {@link #PHOTO_SIDE} pixels environ, décodée par sous-échantillonnage : la mémoire utilisée
+     * dépend de la taille réduite, pas de celle annoncée par le fichier. {@code null} si l'image est illisible
+     * ou démesurée (plus de {@link #MAX_SOURCE_SIDE} pixels de côté) : les initiales la remplacent.
+     */
+    static BufferedImage thumbnail(byte[] data) {
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) {
+                return null;
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                if (width <= 0 || height <= 0 || width > MAX_SOURCE_SIDE || height > MAX_SOURCE_SIDE) {
+                    return null;
+                }
+                int step = Math.max(1, Math.max(width, height) / PHOTO_SIDE);
+                ImageReadParam param = reader.getDefaultReadParam();
+                param.setSourceSubsampling(step, step, 0, 0);
+                return reader.read(0, param);
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
     }
 
     /** Vrai si le CV tient sur une page (la photo prend la place des initiales : elle ne change rien). */
@@ -167,7 +221,7 @@ public class CvPdfRenderer {
             this.italic = new PDType1Font(template.serif ? FontName.TIMES_ITALIC : FontName.HELVETICA_OBLIQUE);
         }
 
-        private byte[] draw(CvResponse cv, StudentProfileEntity student, String phone, byte[] photo) {
+        private byte[] draw(CvResponse cv, StudentProfileEntity student, String phone, BufferedImage photo) {
             try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
                 document = doc;
                 PDPage page = new PDPage(PDRectangle.A4);
@@ -189,7 +243,7 @@ public class CvPdfRenderer {
 
         // ---------- CV français : deux colonnes ----------
 
-        private void french(CvResponse cv, StudentProfileEntity student, String phone, byte[] photo)
+        private void french(CvResponse cv, StudentProfileEntity student, String phone, BufferedImage photo)
                 throws IOException {
             stream.setNonStrokingColor(template.filledSidebar ? template.accent : LIGHT);
             stream.addRect(0, 0, SIDEBAR, PAGE_HEIGHT);
@@ -270,12 +324,12 @@ public class CvPdfRenderer {
         }
 
         /** Photo découpée en cercle, ou initiales sur un disque. */
-        private void portrait(Column side, StudentProfileEntity student, byte[] photo, Color text) throws IOException {
+        private void portrait(Column side, StudentProfileEntity student, BufferedImage photo, Color text) throws IOException {
             float radius = 13 * MM * scale;
             float cx = SIDEBAR / 2;
             float cy = side.y - radius;
             if (photo != null) {
-                PDImageXObject image = PDImageXObject.createFromByteArray(document, photo, "photo");
+                PDImageXObject image = LosslessFactory.createFromImage(document, photo);
                 stream.saveGraphicsState();
                 circle(cx, cy, radius);
                 stream.clip();
