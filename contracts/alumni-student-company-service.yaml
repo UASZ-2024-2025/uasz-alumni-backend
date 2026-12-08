@@ -6,7 +6,7 @@ info:
     des entreprises partenaires et des promotions académiques pour la plateforme Alumni UASZ.
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.39.0
+  version: 1.40.0
 servers:
   - url: https://api.alumni-uasz.sn/alumni-student-company-service/v1
     description: Serveur de production
@@ -157,9 +157,13 @@ paths:
       description: |
         Lecture réservée à l'étudiant concerné, à l'administrateur, aux enseignants, aux Alumni et aux entreprises
         dont la fiche est validée (`isPartner`) : 403 pour les autres (autres étudiants, entreprise non validée).
+        Un étudiant a au plus un CV par langue (ALUM-272) : `language` choisit la version ; sans `language`, le CV
+        français, sinon l'anglais. Un CV caché par son auteur (`cvHidden`, ALUM-275) donne 404 `CV_HIDDEN` aux autres
+        lecteurs (l'auteur et l'administrateur le lisent toujours).
       operationId: getStudentCv
       parameters:
         - $ref: "#/components/parameters/EntityId"
+        - $ref: "#/components/parameters/CvLanguage"
       responses:
         "200":
           description: CV de l'étudiant
@@ -181,9 +185,12 @@ paths:
         - Students
       summary: Créer ou mettre à jour le CV d'un étudiant
       description: |
-        Réservé à l'étudiant concerné et à l'administrateur. `template` : MODERN_BLUE, UASZ_VERT ou CLASSIC ;
-        `language` : Français ou Anglais (400 sinon). Une expérience renseignée doit avoir une entreprise et un
-        poste, et ne peut pas commencer dans le futur (400).
+        Réservé à l'étudiant concerné (ou à l'Alumni concerné, ALUM-273) et à l'administrateur. `language` : Français
+        ou Anglais ; il désigne la version enregistrée (une par langue, ALUM-272) : l'autre version n'est pas touchée.
+        `template` doit appartenir au catalogue de la langue : MODERN_BLUE, UASZ_VERT ou CLASSIC en français,
+        RESUME_CLASSIC ou RESUME_MODERN en anglais (400 sinon). `birthDate`, `nationality` et `drivingLicence` ne
+        sont gardés que dans le CV français. Une expérience renseignée doit avoir une entreprise et un poste, et ne
+        peut pas commencer dans le futur (400).
       operationId: updateStudentCv
       parameters:
         - $ref: "#/components/parameters/EntityId"
@@ -200,6 +207,71 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CvResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
+  /students/{id}/cvs:
+    get:
+      tags:
+        - Students
+      summary: Lister les versions du CV d'un étudiant (français et anglais)
+      description: |
+        Mêmes lecteurs que `GET /students/{id}/cv`. Liste vide si l'étudiant n'a pas de CV, ou s'il l'a caché
+        (`cvHidden`) et que l'appelant n'est ni lui ni l'administrateur. Ordre : français puis anglais.
+      operationId: listStudentCvs
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      responses:
+        "200":
+          description: Versions du CV
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CvResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
+  /students/{id}/cv/visibility:
+    put:
+      tags:
+        - Students
+      summary: Cacher ou montrer le CV (« Je suis inséré »)
+      description: |
+        ALUM-275. `hidden: true` cache aux autres les deux versions du CV et le CV importé : annuaire, candidats
+        suggérés, téléchargement. L'auteur les voit toujours et peut les remontrer à tout moment.
+        Réservé à l'auteur et à l'administrateur (403 sinon).
+      operationId: updateStudentCvVisibility
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CvVisibilityRequest"
+      responses:
+        "200":
+          description: Profil mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentProfile"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -311,11 +383,14 @@ paths:
         - Students
       summary: Télécharger le CV d'un étudiant en PDF
       description: |
-        Mêmes lecteurs que `GET /students/{id}/cv`. Le PDF reprend l'e-mail et, s'il est renseigné, le téléphone du
-        compte de l'étudiant.
+        Mêmes lecteurs que `GET /students/{id}/cv`, même choix de version (`language`). Le PDF reprend l'e-mail et,
+        s'il est renseigné, le téléphone du compte de l'étudiant. Il tient sur une page A4 (ALUM-272) : la
+        typographie puis les marges sont réduites ; un CV trop long est coupé en bas de page (`onePage` vaut alors
+        faux dans le CV). Le CV anglais n'a ni photo ni informations personnelles.
       operationId: downloadStudentCvPdf
       parameters:
         - $ref: "#/components/parameters/EntityId"
+        - $ref: "#/components/parameters/CvLanguage"
       responses:
         "200":
           description: PDF généré à partir du CV à jour, selon son modèle
@@ -326,6 +401,95 @@ paths:
                 format: binary
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
+  /cv-files:
+    post:
+      tags:
+        - Students
+      summary: Importer un CV au format PDF
+      description: |
+        ALUM-273. Réservé aux comptes ETUDIANT et ALUMNI, pour eux-mêmes. Envoi en `multipart/form-data` (champ
+        `file`) : un PDF de 5 Mo au plus, vérifié sur son contenu (400 `INVALID_CV_FORMAT` ou `CV_FILE_TOO_LARGE`).
+        Chaque envoi crée un nouveau fichier : une candidature garde celui qu'elle a envoyé.
+      operationId: uploadCvFile
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF, 5 Mo maximum
+      responses:
+        "201":
+          description: Fichier enregistré
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CvFile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+
+  /cv-files/mine:
+    get:
+      tags:
+        - Students
+      summary: Dernier CV importé par l'appelant
+      description: 404 `CV_FILE_NOT_FOUND` si l'appelant n'a jamais importé de CV.
+      operationId: getMyCvFile
+      responses:
+        "200":
+          description: Dernier fichier importé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CvFile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
+  /cv-files/{id}:
+    get:
+      tags:
+        - Students
+      summary: Télécharger un CV importé
+      description: |
+        Mêmes lecteurs que le CV de la plateforme : l'auteur, l'administrateur, les enseignants, les Alumni et les
+        entreprises validées (403 sinon). 404 si l'auteur a caché son CV (`cvHidden`), sauf pour lui et
+        l'administrateur.
+      operationId: downloadCvFile
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      responses:
+        "200":
+          description: Le PDF importé
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1170,6 +1334,16 @@ components:
       schema:
         type: string
         format: uuid
+    CvLanguage:
+      name: language
+      in: query
+      required: false
+      description: "Version du CV (ALUM-272). Absent : le CV français, sinon l'anglais."
+      schema:
+        type: string
+        enum:
+          - Français
+          - Anglais
     ExperienceId:
       name: experienceId
       in: path
@@ -1227,6 +1401,10 @@ components:
           type: string
           format: date
           example: "2026-09-01"
+        cvHidden:
+          type: boolean
+          description: Le CV est caché aux autres (« Je suis inséré », ALUM-275).
+          default: false
 
     StudentProfileUpdateRequest:
       type: object
@@ -1299,6 +1477,24 @@ components:
           description: |
             Vrai si l'étudiant a une photo que l'appelant peut lire (mêmes lecteurs que le CV) ;
             elle se lit avec `GET /students/{id}/cv/photo`.
+        birthDate:
+          type: string
+          format: date
+          description: CV français seulement (l'âge est affiché, pas la date).
+        nationality:
+          type: string
+          maxLength: 80
+          description: CV français seulement.
+        drivingLicence:
+          type: string
+          maxLength: 50
+          example: "Permis B"
+          description: CV français seulement.
+        onePage:
+          type: boolean
+          description: |
+            Vrai si le PDF tient sur une page sans rien couper ; faux si le CV est trop long et sera coupé en bas de
+            page (ALUM-272).
 
     CvRequest:
       type: object
@@ -1319,6 +1515,19 @@ components:
           type: boolean
           description: |
             Afficher le téléphone du compte sur le CV. Absent : le choix enregistré est gardé (affiché par défaut).
+        birthDate:
+          type: string
+          format: date
+          description: CV français seulement (l'âge est affiché, pas la date).
+        nationality:
+          type: string
+          maxLength: 80
+          description: CV français seulement.
+        drivingLicence:
+          type: string
+          maxLength: 50
+          example: "Permis B"
+          description: CV français seulement.
         skills:
           type: array
           items:
@@ -1335,6 +1544,30 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CvLanguage"
+
+    CvVisibilityRequest:
+      type: object
+      required:
+        - hidden
+      properties:
+        hidden:
+          type: boolean
+
+    CvFile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+          example: "CV_Aminata_Diallo.pdf"
+        sizeBytes:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
 
     CvExperience:
       type: object

@@ -6,7 +6,7 @@ info:
     du dépôt et suivi des candidatures et des propositions directes d'opportunités.
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.39.0
+  version: 1.40.0
 servers:
   - url: https://api.alumni-uasz.sn/job-offer-service/v1
     description: Serveur de production
@@ -287,6 +287,11 @@ paths:
       tags:
         - Applications
       summary: Postuler à une offre de stage ou d'emploi
+      description: |
+        Réservé aux comptes ETUDIANT et ALUMNI (ALUM-273), pour eux-mêmes ; une seule candidature par offre (409
+        `APPLICATION_ALREADY_EXISTS`). L'auteur d'une offre ne peut pas y postuler (403). Le candidat joint au plus un
+        CV : `cvId` (une version de son CV de la plateforme) ou `cvFileId` (un PDF importé, `POST /cv-files`), pas
+        les deux (400).
       operationId: submitApplication
       parameters:
         - name: offerId
@@ -329,7 +334,7 @@ paths:
     get:
       tags:
         - Applications
-      summary: Consulter mes candidatures (pour un étudiant)
+      summary: Consulter mes candidatures (étudiant ou Alumni)
       operationId: listMyApplications
       parameters:
         - name: studentId
@@ -845,6 +850,10 @@ components:
         cvId:
           type: string
           format: uuid
+        cvFileId:
+          type: string
+          format: uuid
+          description: CV importé en PDF (ALUM-273), à lire avec `GET /cv-files/{id}` d'alumni-student-company-service.
         coverLetter:
           type: string
         status:
@@ -864,6 +873,11 @@ components:
         cvId:
           type: string
           format: uuid
+          description: Version du CV de la plateforme jointe (française ou anglaise).
+        cvFileId:
+          type: string
+          format: uuid
+          description: CV importé en PDF (ALUM-273). Exclusif avec `cvId`.
         coverLetter:
           type: string
 

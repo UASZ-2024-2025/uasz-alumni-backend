@@ -1,5 +1,30 @@
 # Journal des modifications des contrats OpenAPI
 
+## 1.40.0 (remarques de la Sprint Review, ALUM-272 à ALUM-275)
+
+Évolution compatible pour les clients existants. Un CV anglais déjà enregistré passe sur le modèle `RESUME_CLASSIC`
+(migration V14) : les modèles français lui sont désormais refusés.
+
+### alumni-student-company-service
+- CV en deux versions (ALUM-272) : un CV français et un CV anglais par profil. `language` (paramètre de requête)
+  choisit la version dans `getStudentCv` et `downloadStudentCvPdf`. **Ajout** de `GET /students/{id}/cvs`
+  (`listStudentCvs`).
+- Modèles par langue : MODERN_BLUE, UASZ_VERT, CLASSIC en français ; RESUME_CLASSIC, RESUME_MODERN en anglais.
+- **Ajout** de `birthDate`, `nationality` et `drivingLicence` (CV français seulement) et de `onePage` (lecture) dans
+  le CV. Le PDF tient sur une page A4.
+- **Ajout** de `PUT /students/{id}/cv/visibility` (`updateStudentCvVisibility`) et de `cvHidden` dans
+  `StudentProfile` (ALUM-275) : un CV caché donne 404 `CV_HIDDEN` aux autres lecteurs.
+- **Ajout** de `POST /cv-files`, `GET /cv-files/mine` et `GET /cv-files/{id}` (ALUM-273) : CV importé en PDF,
+  5 Mo au plus.
+- Un Alumni a un CV, comme un étudiant (ALUM-273) ; il n'apparaît pas dans l'annuaire des étudiants.
+
+### job-offer-service
+- `submitApplication` et `listMyApplications` : ouverts aux Alumni (ALUM-273). L'auteur d'une offre ne peut pas y
+  postuler. **Ajout** de `cvFileId` dans `ApplicationCreateRequest` et `Application`.
+
+### Tous les contrats
+- `info.version` passe de 1.39.0 à **1.40.0**.
+
 ## 1.39.0 (revue des correctifs du rapport de tests, ALUM-271)
 
 Évolution compatible.
