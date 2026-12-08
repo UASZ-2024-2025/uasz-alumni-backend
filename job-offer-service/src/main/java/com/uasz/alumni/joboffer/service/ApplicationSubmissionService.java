@@ -21,6 +21,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClientException;
 
 /**
  * ALUM-172 : dépôt d'une candidature par l'étudiant et suivi de ses candidatures.
@@ -28,7 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
  * <ul>
  *   <li>Un ETUDIANT ou un ALUMNI (ALUM-273) postule, et seulement pour lui-même ({@code studentId} = son compte) ;
  *       jamais à une offre qu'il a publiée. Il joint au plus un CV : une version de son CV de la plateforme
- *       ({@code cvId}) ou un PDF importé ({@code cvFileId}).</li>
+ *       ({@code cvId}) ou un PDF importé ({@code cvFileId}), qui doit être le sien (vérifié auprès
+ *       d'alumni-student-company-service).</li>
  *   <li>L'offre doit être OPEN et son échéance non dépassée ; une seule candidature par offre (409).</li>
  *   <li>Le recruteur (auteur de l'offre) est notifié après le commit.</li>
  * </ul>
@@ -44,12 +46,14 @@ public class ApplicationSubmissionService {
     private final OfferRepository offers;
     private final JobApplicationRepository applications;
     private final ApplicationEventPublisher events;
+    private final CandidateCvs cvs;
 
     public ApplicationSubmissionService(OfferRepository offers, JobApplicationRepository applications,
-                                        ApplicationEventPublisher events) {
+                                        ApplicationEventPublisher events, CandidateCvs cvs) {
         this.offers = offers;
         this.applications = applications;
         this.events = events;
+        this.cvs = cvs;
     }
 
     @Transactional
@@ -82,6 +86,7 @@ public class ApplicationSubmissionService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
                     "coverLetter : " + MAX_COVER_LETTER + " caractères maximum");
         }
+        requireOwnCv(request, caller);
 
         JobApplication application = new JobApplication(offer, caller.id(), displayName(caller), request.getCvId(),
                 request.getCvFileId(), coverLetter == null || coverLetter.isEmpty() ? null : coverLetter);
@@ -94,6 +99,25 @@ public class ApplicationSubmissionService {
         events.publishEvent(new ApplicationSubmitted(application.getId(), offer.getPublisherId(), offer.getTitle(),
                 application.getStudentName()));
         return application;
+    }
+
+    /** Le CV joint doit être celui du candidat : jamais le CV d'un autre (ALUM-273). */
+    private void requireOwnCv(ApplicationCreateRequest request, AuthenticatedUser caller) {
+        if (request.getCvId() == null && request.getCvFileId() == null) {
+            return;
+        }
+        boolean own;
+        try {
+            own = request.getCvId() != null
+                    ? cvs.ownsCv(caller.id(), request.getCvId())
+                    : cvs.ownsFile(request.getCvFileId());
+        } catch (RestClientException e) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "STUDENT_SERVICE_UNAVAILABLE",
+                    "CV momentanément invérifiable, réessayez plus tard");
+        }
+        if (!own) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CV", "Joignez l'un de vos propres CV");
+        }
     }
 
     /**

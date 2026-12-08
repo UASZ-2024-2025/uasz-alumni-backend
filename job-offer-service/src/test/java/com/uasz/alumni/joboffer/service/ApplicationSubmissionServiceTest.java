@@ -38,7 +38,9 @@ class ApplicationSubmissionServiceTest {
     private final OfferRepository offers = mock(OfferRepository.class);
     private final JobApplicationRepository applications = mock(JobApplicationRepository.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-    private final ApplicationSubmissionService service = new ApplicationSubmissionService(offers, applications, events);
+    private final CandidateCvs cvs = mock(CandidateCvs.class);
+    private final ApplicationSubmissionService service =
+            new ApplicationSubmissionService(offers, applications, events, cvs);
 
     private final UUID recruiter = UUID.randomUUID();
     private final AuthenticatedUser awa =
@@ -49,6 +51,8 @@ class ApplicationSubmissionServiceTest {
     void setUp() {
         offer = new Offer("Développeur Java", OfferType.JOB, "desc", UUID.randomUUID(), recruiter, "Dakar");
         when(offers.findById(offer.getId())).thenReturn(Optional.of(offer));
+        when(cvs.ownsCv(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn(true);
+        when(cvs.ownsFile(org.mockito.ArgumentMatchers.any())).thenReturn(true);
     }
 
     private ApplicationCreateRequest request(UUID studentId) {
@@ -111,6 +115,26 @@ class ApplicationSubmissionServiceTest {
         assertThat(created.getStudentId()).isEqualTo(alumni.id());
         assertThat(created.getCvFileId()).isEqualTo(file);
         assertThat(created.getCvId()).isNull();
+    }
+
+    @Test
+    void leCvJointDoitEtreCeluiDuCandidat() {
+        // ALUM-273 : jamais le CV (ou le PDF importé) d'un autre
+        UUID cvDAutrui = UUID.randomUUID();
+        when(cvs.ownsCv(awa.id(), cvDAutrui)).thenReturn(false);
+        assertStatus(() -> service.submit(offer.getId(), new ApplicationCreateRequest(awa.id()).cvId(cvDAutrui), awa),
+                HttpStatus.BAD_REQUEST);
+
+        UUID fichierDAutrui = UUID.randomUUID();
+        when(cvs.ownsFile(fichierDAutrui)).thenReturn(false);
+        assertStatus(() -> service.submit(offer.getId(),
+                new ApplicationCreateRequest(awa.id()).cvFileId(fichierDAutrui), awa), HttpStatus.BAD_REQUEST);
+
+        UUID injoignable = UUID.randomUUID();
+        when(cvs.ownsCv(awa.id(), injoignable)).thenThrow(new org.springframework.web.client.ResourceAccessException("x"));
+        assertStatus(() -> service.submit(offer.getId(), new ApplicationCreateRequest(awa.id()).cvId(injoignable), awa),
+                HttpStatus.SERVICE_UNAVAILABLE);
+        org.mockito.Mockito.verify(applications, org.mockito.Mockito.never()).saveAndFlush(org.mockito.ArgumentMatchers.any());
     }
 
     @Test
