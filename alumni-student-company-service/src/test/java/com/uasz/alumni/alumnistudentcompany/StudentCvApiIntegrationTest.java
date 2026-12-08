@@ -175,7 +175,7 @@ class StudentCvApiIntegrationTest {
                         .with(as(aminata.getUserId(), "ETUDIANT"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"Data analyst","template":"CLASSIC","language":"Anglais","skills":["SQL"]}
+                                {"title":"Data analyst","template":"CLASSIC","language":"Français","skills":["SQL"]}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(cvId))

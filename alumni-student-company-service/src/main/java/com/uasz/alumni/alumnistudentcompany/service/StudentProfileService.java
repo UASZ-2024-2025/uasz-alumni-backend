@@ -40,12 +40,14 @@ public class StudentProfileService {
     private final StudentProfileRepository repository;
     private final CurrentUserProvider currentUserProvider;
     private final StudentReadAccess readAccess;
+    private final CvHolders holders;
 
     public StudentProfileService(StudentProfileRepository repository, CurrentUserProvider currentUserProvider,
-                                 StudentReadAccess readAccess) {
+                                 StudentReadAccess readAccess, CvHolders holders) {
         this.repository = repository;
         this.currentUserProvider = currentUserProvider;
         this.readAccess = readAccess;
+        this.holders = holders;
     }
 
     @Transactional(readOnly = true)
@@ -153,8 +155,23 @@ public class StudentProfileService {
      * le second pour « Mon profil » ; les deux sont des UUID aléatoires, ils ne peuvent pas se confondre.
      */
     private StudentProfileEntity find(UUID id) {
-        return repository.findById(id).or(() -> repository.findByUserId(id)).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "STUDENT_NOT_FOUND",
-                "Profil étudiant introuvable : " + id));
+        return holders.find(id);
+    }
+
+    /**
+     * « Je suis inséré » (ALUM-275) : cache ou remontre aux autres les deux versions du CV et le CV importé.
+     * Réservé à l'auteur et à l'administrateur.
+     */
+    @Transactional
+    public StudentProfile updateCvVisibility(UUID id, boolean hidden) {
+        StudentProfileEntity entity = find(id);
+        AuthenticatedUser user = currentUserProvider.require();
+        if (!ROLE_ADMIN.equals(user.role()) && !user.id().equals(entity.getUserId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
+                    "Seul l'auteur du CV ou un administrateur peut le cacher ou le montrer");
+        }
+        entity.setCvHidden(hidden);
+        return toDto(repository.save(entity));
     }
 
     /**
@@ -198,6 +215,7 @@ public class StudentProfileService {
                 .bio(e.getBio())
                 .interests(new ArrayList<>(e.getInterests()))
                 .skills(new ArrayList<>(e.getSkills()))
+                .cvHidden(e.isCvHidden())
                 .availabilityStatus(e.getAvailabilityStatus())
                 .availabilityDate(e.getAvailabilityDate());
     }

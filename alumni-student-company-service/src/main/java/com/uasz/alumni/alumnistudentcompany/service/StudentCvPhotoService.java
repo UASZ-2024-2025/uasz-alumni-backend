@@ -4,7 +4,6 @@ import com.uasz.alumni.alumnistudentcompany.exceptions.ApiException;
 import com.uasz.alumni.alumnistudentcompany.model.StudentCvPhotoEntity;
 import com.uasz.alumni.alumnistudentcompany.model.StudentProfileEntity;
 import com.uasz.alumni.alumnistudentcompany.repository.StudentCvPhotoRepository;
-import com.uasz.alumni.alumnistudentcompany.repository.StudentProfileRepository;
 import com.uasz.alumni.alumnistudentcompany.security.AuthenticatedUser;
 import com.uasz.alumni.alumnistudentcompany.security.CurrentUserProvider;
 import java.io.IOException;
@@ -28,14 +27,14 @@ public class StudentCvPhotoService {
     private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
 
-    private final StudentProfileRepository students;
+    private final CvHolders holders;
     private final StudentCvPhotoRepository photos;
     private final CurrentUserProvider currentUserProvider;
     private final StudentReadAccess readAccess;
 
-    public StudentCvPhotoService(StudentProfileRepository students, StudentCvPhotoRepository photos,
+    public StudentCvPhotoService(CvHolders holders, StudentCvPhotoRepository photos,
             CurrentUserProvider currentUserProvider, StudentReadAccess readAccess) {
-        this.students = students;
+        this.holders = holders;
         this.photos = photos;
         this.currentUserProvider = currentUserProvider;
         this.readAccess = readAccess;
@@ -110,8 +109,7 @@ public class StudentCvPhotoService {
     }
 
     private StudentProfileEntity findStudent(UUID id) {
-        return students.findById(id).or(() -> students.findByUserId(id)).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, "STUDENT_NOT_FOUND", "Profil étudiant introuvable : " + id));
+        return holders.find(id);
     }
 
     /** Écriture (ajout, remplacement, suppression) : l'étudiant lui-même ou un administrateur. */

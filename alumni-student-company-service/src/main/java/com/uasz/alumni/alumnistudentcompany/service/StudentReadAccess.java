@@ -7,6 +7,7 @@ import com.uasz.alumni.alumnistudentcompany.repository.CompanyRepository;
 import com.uasz.alumni.alumnistudentcompany.security.AuthenticatedUser;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
  * <ul>
  *   <li>CV, PDF et photo : l'étudiant lui-même, l'administrateur, les enseignants, les Alumni (qui recommandent)
  *       et les entreprises dont la fiche est validée (qui recrutent). Pas les autres étudiants.</li>
+ *   <li>Un CV caché par son auteur (ALUM-275) n'est plus lu que par lui et l'administrateur : 404 pour les autres.</li>
  *   <li>Annuaire des étudiants : tout compte connecté, sauf une entreprise dont la fiche n'est pas encore validée.</li>
  * </ul>
  */
@@ -32,19 +34,42 @@ public class StudentReadAccess {
         this.companies = companies;
     }
 
+    /** Résultat du contrôle de lecture d'un CV. */
+    public enum CvAccess { ALLOWED, HIDDEN, FORBIDDEN }
+
+    public CvAccess cvAccess(StudentProfileEntity student, AuthenticatedUser user) {
+        return cvAccess(student.getUserId(), student.isCvHidden(), user);
+    }
+
+    /** Même règle pour un CV importé (ALUM-273), d'après le compte de son auteur. */
+    public CvAccess cvAccess(UUID ownerUserId, boolean hidden, AuthenticatedUser user) {
+        boolean owner = user.id() != null && user.id().equals(ownerUserId);
+        if (owner || ADMIN.equals(user.role())) {
+            return CvAccess.ALLOWED;
+        }
+        boolean reader = CV_READER_ROLES.contains(user.role())
+                || (COMPANY.equals(user.role()) && hasValidatedCompany(user));
+        if (!reader) {
+            return CvAccess.FORBIDDEN;
+        }
+        // « Je suis inséré » (ALUM-275) : le CV disparaît pour les autres
+        return hidden ? CvAccess.HIDDEN : CvAccess.ALLOWED;
+    }
+
     public boolean canReadCv(StudentProfileEntity student, AuthenticatedUser user) {
-        if (user.id() != null && user.id().equals(student.getUserId())) {
-            return true;
-        }
-        if (CV_READER_ROLES.contains(user.role())) {
-            return true;
-        }
-        return COMPANY.equals(user.role()) && hasValidatedCompany(user);
+        return cvAccess(student, user) == CvAccess.ALLOWED;
     }
 
     public void requireCvReader(StudentProfileEntity student, AuthenticatedUser user) {
-        if (!canReadCv(student, user)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
+        require(cvAccess(student, user));
+    }
+
+    public void require(CvAccess access) {
+        switch (access) {
+            case ALLOWED -> { }
+            case HIDDEN -> throw new ApiException(HttpStatus.NOT_FOUND, "CV_HIDDEN",
+                    "Ce CV n'est plus consultable : son auteur l'a désactivé");
+            case FORBIDDEN -> throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
                     "Le CV d'un étudiant est réservé à l'étudiant, à l'équipe pédagogique, aux Alumni et aux entreprises validées");
         }
     }

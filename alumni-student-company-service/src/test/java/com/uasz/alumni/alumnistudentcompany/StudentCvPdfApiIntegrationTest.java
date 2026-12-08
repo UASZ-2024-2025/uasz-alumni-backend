@@ -115,11 +115,11 @@ class StudentCvPdfApiIntegrationTest {
     void fileUrlPointsToAnUpToDatePdf() throws Exception {
         save("Premier titre", "MODERN_BLUE");
         save("Data analyst", "CLASSIC");
-        String path = "/students/" + aminata.getId() + "/cv/pdf";
+        String path = "/students/" + aminata.getId() + "/cv/pdf?language=Fran%C3%A7ais";
 
         mvc.perform(get("/v1/students/{id}/cv", aminata.getId()).with(as(aminata.getUserId(), "ETUDIANT")))
                 .andExpect(jsonPath("$.fileUrl").value(path));
-        byte[] pdf = mvc.perform(get("/v1" + path).with(as(UUID.randomUUID(), "ENSEIGNANT")))
+        byte[] pdf = mvc.perform(get(java.net.URI.create("/v1" + path)).with(as(UUID.randomUUID(), "ENSEIGNANT")))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
 
@@ -127,14 +127,16 @@ class StudentCvPdfApiIntegrationTest {
     }
 
     @Test
-    void longCvWithUnsupportedCharactersSpansSeveralPages() throws Exception {
+    void aTooLongCvIsCutToOnePage_andFlagged() throws Exception {
+        // ALUM-272 : le PDF tient toujours sur une page ; un CV trop long est coupé et signalé (onePage = false)
         String experience = "{\"companyName\":\"Entreprise\",\"position\":\"Stagiaire\",\"description\":\"" + "Mission 😀 ".repeat(150) + "\"}";
         mvc.perform(put("/v1/students/{id}/cv", aminata.getId())
                         .with(as(aminata.getUserId(), "ETUDIANT"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"CV\",\"template\":\"CLASSIC\",\"language\":\"Français\",\"experiences\":["
                                 + String.join(",", java.util.Collections.nCopies(8, experience)) + "]}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onePage").value(false));
 
         byte[] pdf = mvc.perform(get("/v1/students/{id}/cv/pdf", aminata.getId())
                         .with(as(aminata.getUserId(), "ETUDIANT")))
@@ -142,7 +144,7 @@ class StudentCvPdfApiIntegrationTest {
                 .andReturn().getResponse().getContentAsByteArray();
 
         try (PDDocument document = Loader.loadPDF(pdf)) {
-            assertThat(document.getNumberOfPages()).isGreaterThan(1);
+            assertThat(document.getNumberOfPages()).isEqualTo(1);
         }
     }
 
