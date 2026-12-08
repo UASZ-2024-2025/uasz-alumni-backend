@@ -100,10 +100,44 @@ class ApplicationSubmissionServiceTest {
     }
 
     @Test
-    void seulUnEtudiantPostule_etSeulementPourLuiMeme() {
-        AuthenticatedUser alumni = new AuthenticatedUser(UUID.randomUUID(), "a@uasz.sn", "ALUMNI", "Ali", null);
-        assertStatus(() -> service.submit(offer.getId(), request(alumni.id()), alumni), HttpStatus.FORBIDDEN);
+    void unAlumniPostuleAvecUnCvImporte() {
+        // ALUM-273 : les Alumni postulent aussi, avec leur CV de la plateforme ou un PDF importé
+        AuthenticatedUser alumni = new AuthenticatedUser(UUID.randomUUID(), "a@uasz.sn", "ALUMNI", "Ali Ba", null);
+        UUID file = UUID.randomUUID();
+
+        JobApplication created = service.submit(offer.getId(),
+                new ApplicationCreateRequest(alumni.id()).cvFileId(file), alumni);
+
+        assertThat(created.getStudentId()).isEqualTo(alumni.id());
+        assertThat(created.getCvFileId()).isEqualTo(file);
+        assertThat(created.getCvId()).isNull();
+    }
+
+    @Test
+    void unSeulCvJoint_etJamaisAUneOffreQuOnAPubliee() {
+        ApplicationCreateRequest deuxCv = request(awa.id()).cvFileId(UUID.randomUUID());
+        assertStatus(() -> service.submit(offer.getId(), deuxCv, awa), HttpStatus.BAD_REQUEST);
+
+        AuthenticatedUser auteur = new AuthenticatedUser(recruiter, "a@uasz.sn", "ALUMNI", "Ali", null);
+        assertStatus(() -> service.submit(offer.getId(), request(recruiter), auteur), HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void seulsEtudiantsEtAlumniPostulent_etSeulementPourEuxMemes() {
+        AuthenticatedUser entreprise = new AuthenticatedUser(UUID.randomUUID(), "rh@x.sn", "ENTREPRISE", "RH", null);
+        assertStatus(() -> service.submit(offer.getId(), request(entreprise.id()), entreprise), HttpStatus.FORBIDDEN);
         assertStatus(() -> service.submit(offer.getId(), request(UUID.randomUUID()), awa), HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void lAlumniVoitSesCandidatures() {
+        AuthenticatedUser alumni = new AuthenticatedUser(UUID.randomUUID(), "a@uasz.sn", "ALUMNI", "Ali", null);
+        Page<JobApplication> page = new PageImpl<>(List.of());
+        when(applications.findByStudentId(any(), any(Pageable.class))).thenReturn(page);
+
+        assertThat(service.listMine(null, null, 0, 20, alumni)).isSameAs(page);
+        verify(applications).findByStudentId(org.mockito.ArgumentMatchers.eq(alumni.id()), any(Pageable.class));
+        assertStatus(() -> service.listMine(UUID.randomUUID(), null, 0, 20, alumni), HttpStatus.FORBIDDEN);
     }
 
     @Test
