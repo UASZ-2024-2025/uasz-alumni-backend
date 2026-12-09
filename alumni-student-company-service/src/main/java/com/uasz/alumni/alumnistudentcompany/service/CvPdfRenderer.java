@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +34,7 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -69,6 +71,7 @@ public class CvPdfRenderer {
 
     private final Clock clock;
 
+    @Autowired
     public CvPdfRenderer() {
         this(Clock.systemDefaultZone());
     }
@@ -80,6 +83,21 @@ public class CvPdfRenderer {
 
     /** Le PDF, et s'il tient sur une page sans rien couper. */
     public record Result(byte[] content, boolean onePage) {
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Result that && onePage == that.onePage && Arrays.equals(content, that.content);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Arrays.hashCode(content) + Boolean.hashCode(onePage);
+        }
+
+        @Override
+        public String toString() {
+            return "Result[content=" + content.length + " octets, onePage=" + onePage + "]";
+        }
     }
 
     /** Modèles des deux langues ; un code inconnu retombe sur le premier modèle de la langue. */

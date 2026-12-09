@@ -26,14 +26,14 @@ public class CvHolders {
     static final String ALUMNI = "ALUMNI";
 
     private final StudentProfileRepository students;
-    private final AlumniRepository alumni;
+    private final AlumniRepository alumniProfiles;
     private final CurrentUserProvider currentUserProvider;
     private final TransactionTemplate newTransaction;
 
     public CvHolders(StudentProfileRepository students, AlumniRepository alumni,
             CurrentUserProvider currentUserProvider, PlatformTransactionManager transactionManager) {
         this.students = students;
-        this.alumni = alumni;
+        this.alumniProfiles = alumni;
         this.currentUserProvider = currentUserProvider;
         this.newTransaction = new TransactionTemplate(transactionManager);
         this.newTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -53,7 +53,7 @@ public class CvHolders {
         if (!ALUMNI.equals(user.role()) || !id.equals(user.id())) {
             return Optional.empty();
         }
-        return alumni.findByUserId(id).map(profile -> {
+        return alumniProfiles.findByUserId(id).map(profile -> {
             try {
                 return newTransaction.execute(status -> students.saveAndFlush(StudentProfileEntity.forAlumni(
                         id, profile.getFirstName(), profile.getLastName(), profile.getEmail())));

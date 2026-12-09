@@ -19,6 +19,7 @@ import com.uasz.alumni.alumnistudentcompany.repository.CvFileRepository;
 import com.uasz.alumni.alumnistudentcompany.repository.StudentCvRepository;
 import com.uasz.alumni.alumnistudentcompany.repository.StudentProfileRepository;
 import com.uasz.alumni.alumnistudentcompany.service.UserServiceClient;
+import com.jayway.jsonpath.JsonPath;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
@@ -236,7 +237,7 @@ class StudentCvVersionsApiIntegrationTest {
                 .andExpect(jsonPath("$.fileName").value("Mon CV é.pdf"))
                 .andExpect(jsonPath("$.sizeBytes").value(1024))
                 .andReturn().getResponse().getContentAsString();
-        String id = body.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        String id = JsonPath.read(body, "$.id");
 
         mvc.perform(get("/v1/cv-files/mine").with(as(aminata.getUserId(), "ETUDIANT")))
                 .andExpect(jsonPath("$.id").value(id));
