@@ -50,6 +50,7 @@ public class RecommendationService {
     public Recommendation recommander(UUID recommenderId, UUID studentId, UUID companyId, String comments) {
         StudentProfileEntity student = students.findById(studentId)
                 .or(() -> students.findByUserId(studentId))
+                .filter(profile -> !profile.isAlumniAccount())
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "STUDENT_NOT_FOUND",
                         "Profil étudiant introuvable : " + studentId));
         CompanyEntity company = companies.findById(companyId)

@@ -357,7 +357,7 @@ public class CvPdfRenderer {
                 stream.setNonStrokingColor(template.filledSidebar ? Color.WHITE : template.accent);
                 circle(cx, cy, radius);
                 stream.fill();
-                String initials = initials(student);
+                String initials = initials(student, bold);
                 float size = 20 * scale;
                 float width = bold.getStringWidth(initials) / 1000 * size;
                 stream.beginText();
@@ -514,12 +514,16 @@ public class CvPdfRenderer {
         return join(" ", student.getFirstName(), student.getLastName());
     }
 
-    static String initials(StudentProfileEntity student) {
+    /** Première lettre du prénom et du nom que la police sait écrire (« Ŋdiaye » n'en donne aucune). */
+    static String initials(StudentProfileEntity student, PDFont font) {
         StringBuilder initials = new StringBuilder();
         for (String part : new String[] {student.getFirstName(), student.getLastName()}) {
             if (part != null) {
-                part.codePoints().filter(Character::isLetter).findFirst()
-                        .ifPresent(c -> initials.append(Character.toString(c).toUpperCase(Locale.FRENCH)));
+                part.codePoints().filter(Character::isLetter)
+                        .mapToObj(c -> printable(Character.toString(c).toUpperCase(Locale.FRENCH), font))
+                        .filter(letter -> !letter.isEmpty())
+                        .findFirst()
+                        .ifPresent(initials::append);
             }
         }
         return initials.isEmpty() ? "CV" : initials.toString();

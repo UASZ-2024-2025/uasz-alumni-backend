@@ -18,6 +18,8 @@ import javax.imageio.ImageIO;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 
@@ -78,8 +80,15 @@ class CvPdfRendererTest {
         assertThat(CvPdfRenderer.bullets("- Built APIs\n\n• Led a team\n* Shipped")).containsExactly(
                 "Built APIs", "Led a team", "Shipped");
         assertThat(CvPdfRenderer.bullets(" ")).isEmpty();
-        assertThat(CvPdfRenderer.initials(new StudentProfileEntity(UUID.randomUUID(), "(Awa)", "1", "x"))).isEqualTo("A");
-        assertThat(CvPdfRenderer.initials(new StudentProfileEntity(UUID.randomUUID(), "", "", "x"))).isEqualTo("CV");
+        PDType1Font bold = new PDType1Font(FontName.HELVETICA_BOLD);
+        assertThat(CvPdfRenderer.initials(new StudentProfileEntity(UUID.randomUUID(), "(Awa)", "1", "x"), bold))
+                .isEqualTo("A");
+        assertThat(CvPdfRenderer.initials(new StudentProfileEntity(UUID.randomUUID(), "", "", "x"), bold))
+                .isEqualTo("CV");
+        assertThat(CvPdfRenderer.initials(new StudentProfileEntity(UUID.randomUUID(), "Ŋoné", "Ŋom", "x"), bold))
+                .isEqualTo("OO");
+        assertThat(CvPdfRenderer.initials(new StudentProfileEntity(UUID.randomUUID(), "Ŋ", "Ŋ", "x"), bold))
+                .isEqualTo("CV");
         assertThat(CvPdfRenderer.period(null, null, true)).isEmpty();
         assertThat(CvPdfRenderer.period(null, LocalDate.of(2025, 9, 1), true)).isEqualTo("… – Sep 2025");
         assertThat(CvPdfRenderer.join(" - ", null, "b")).isEqualTo("b");
