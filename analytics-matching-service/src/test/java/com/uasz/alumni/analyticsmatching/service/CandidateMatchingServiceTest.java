@@ -58,6 +58,15 @@ class CandidateMatchingServiceTest {
     }
 
     @Test
+    void unCvCacheNEstPlusSuggere() {
+        // ALUM-275 : « Je suis inséré »
+        complete.cvHidden(true);
+
+        assertThat(service.matchingCandidates(offerId, 50, author))
+                .extracting(CandidateMatchResult::getStudentName).containsExactly("Moussa Diop");
+    }
+
+    @Test
     void seuilParDefautEst60() {
         // Moussa : 35 (1 compétence sur 2) + 10 (intérêts neutres) + 10 (disponible immédiatement) = 55
         assertThat(service.matchingCandidates(offerId, null, author))

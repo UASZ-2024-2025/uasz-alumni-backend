@@ -24,7 +24,7 @@ import org.springframework.web.client.RestClientException;
  * appel auprès de job-offer-service et d'alumni-student-company-service, avec le JWT de l'appelant.
  *
  * <p>Accès : l'auteur de l'offre ou un administrateur. Un étudiant est disponible s'il a renseigné une
- * disponibilité autre que {@code NOT_AVAILABLE}.
+ * disponibilité autre que {@code NOT_AVAILABLE} et n'a pas caché son CV (« Je suis inséré », ALUM-275).
  */
 @Service
 public class CandidateMatchingService {
@@ -63,7 +63,8 @@ public class CandidateMatchingService {
     }
 
     private static boolean isAvailable(StudentProfile student) {
-        return student.getAvailabilityStatus() != null && student.getAvailabilityStatus() != AvailabilityStatus.NOT_AVAILABLE;
+        return student.getAvailabilityStatus() != null && student.getAvailabilityStatus() != AvailabilityStatus.NOT_AVAILABLE
+                && !Boolean.TRUE.equals(student.getCvHidden());
     }
 
     /** {@code studentId} = id utilisateur : celui que prennent les propositions et la messagerie. */

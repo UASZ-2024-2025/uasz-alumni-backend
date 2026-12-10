@@ -10,6 +10,7 @@ import com.uasz.alumni.joboffer.spi.model.ApplicationCreateRequest;
 import com.uasz.alumni.joboffer.spi.model.ApplicationStatus;
 import com.uasz.alumni.joboffer.spi.model.OfferStatus;
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -20,12 +21,16 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClientException;
 
 /**
  * ALUM-172 : dépôt d'une candidature par l'étudiant et suivi de ses candidatures.
  *
  * <ul>
- *   <li>Seul un ETUDIANT postule, et seulement pour lui-même ({@code studentId} = son compte).</li>
+ *   <li>Un ETUDIANT ou un ALUMNI (ALUM-273) postule, et seulement pour lui-même ({@code studentId} = son compte) ;
+ *       jamais à une offre qu'il a publiée. Il joint au plus un CV : une version de son CV de la plateforme
+ *       ({@code cvId}) ou un PDF importé ({@code cvFileId}), qui doit être le sien (vérifié auprès
+ *       d'alumni-student-company-service).</li>
  *   <li>L'offre doit être OPEN et son échéance non dépassée ; une seule candidature par offre (409).</li>
  *   <li>Le recruteur (auteur de l'offre) est notifié après le commit.</li>
  * </ul>
@@ -35,30 +40,39 @@ public class ApplicationSubmissionService {
 
     static final int MAX_COVER_LETTER = 5000;
     static final int MAX_PAGE_SIZE = 100;
-    private static final String STUDENT = "ETUDIANT";
+    private static final Set<String> CANDIDATES = Set.of("ETUDIANT", "ALUMNI");
     private static final String ADMIN = "ADMINISTRATEUR";
 
     private final OfferRepository offers;
     private final JobApplicationRepository applications;
     private final ApplicationEventPublisher events;
+    private final CandidateCvs cvs;
 
     public ApplicationSubmissionService(OfferRepository offers, JobApplicationRepository applications,
-                                        ApplicationEventPublisher events) {
+                                        ApplicationEventPublisher events, CandidateCvs cvs) {
         this.offers = offers;
         this.applications = applications;
         this.events = events;
+        this.cvs = cvs;
     }
 
     @Transactional
     public JobApplication submit(UUID offerId, ApplicationCreateRequest request, AuthenticatedUser caller) {
-        if (!STUDENT.equals(caller.role())) {
-            throw forbidden("Seul un étudiant peut postuler à une offre");
+        if (!CANDIDATES.contains(caller.role())) {
+            throw forbidden("Seuls les étudiants et les Alumni peuvent postuler à une offre");
         }
         if (request.getStudentId() != null && !request.getStudentId().equals(caller.id())) {
-            throw forbidden("Un étudiant ne peut postuler que pour lui-même");
+            throw forbidden("On ne postule que pour soi-même");
+        }
+        if (request.getCvId() != null && request.getCvFileId() != null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                    "Joignez soit votre CV de la plateforme (cvId), soit un CV importé (cvFileId)");
         }
         Offer offer = offers.findById(offerId).orElseThrow(() -> new ApiException(
                 HttpStatus.NOT_FOUND, "OFFER_NOT_FOUND", "Offre introuvable : " + offerId));
+        if (caller.id().equals(offer.getPublisherId())) {
+            throw forbidden("Vous ne pouvez pas postuler à une offre que vous avez publiée");
+        }
         LocalDate deadline = offer.getDeadline();
         if (offer.getStatus() != OfferStatus.OPEN || (deadline != null && deadline.isBefore(LocalDate.now()))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "OFFER_NOT_OPEN",
@@ -72,9 +86,10 @@ public class ApplicationSubmissionService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
                     "coverLetter : " + MAX_COVER_LETTER + " caractères maximum");
         }
+        requireOwnCv(request, caller);
 
         JobApplication application = new JobApplication(offer, caller.id(), displayName(caller), request.getCvId(),
-                coverLetter == null || coverLetter.isEmpty() ? null : coverLetter);
+                request.getCvFileId(), coverLetter == null || coverLetter.isEmpty() ? null : coverLetter);
         try {
             applications.saveAndFlush(application);
         } catch (DataIntegrityViolationException e) {
@@ -86,6 +101,25 @@ public class ApplicationSubmissionService {
         return application;
     }
 
+    /** Le CV joint doit être celui du candidat : jamais le CV d'un autre (ALUM-273). */
+    private void requireOwnCv(ApplicationCreateRequest request, AuthenticatedUser caller) {
+        if (request.getCvId() == null && request.getCvFileId() == null) {
+            return;
+        }
+        boolean own;
+        try {
+            own = request.getCvId() != null
+                    ? cvs.ownsCv(caller.id(), request.getCvId())
+                    : cvs.ownsFile(request.getCvFileId());
+        } catch (RestClientException e) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "STUDENT_SERVICE_UNAVAILABLE",
+                    "CV momentanément invérifiable, réessayez plus tard");
+        }
+        if (!own) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CV", "Joignez l'un de vos propres CV");
+        }
+    }
+
     /**
      * Retrait par l'étudiant (ALUM-271) : tant que la candidature n'est pas décidée (acceptée ou refusée).
      * Elle est supprimée : l'étudiant peut postuler de nouveau tant que l'offre est ouverte.
@@ -94,8 +128,8 @@ public class ApplicationSubmissionService {
     public void withdraw(UUID applicationId, AuthenticatedUser caller) {
         JobApplication application = applications.findById(applicationId).orElseThrow(() -> new ApiException(
                 HttpStatus.NOT_FOUND, "APPLICATION_NOT_FOUND", "Candidature introuvable : " + applicationId));
-        if (!STUDENT.equals(caller.role()) || !application.getStudentId().equals(caller.id())) {
-            throw forbidden("Seul l'étudiant auteur de la candidature peut la retirer");
+        if (!CANDIDATES.contains(caller.role()) || !application.getStudentId().equals(caller.id())) {
+            throw forbidden("Seul l'auteur de la candidature peut la retirer");
         }
         if (application.getStatus() == ApplicationStatus.ACCEPTED
                 || application.getStatus() == ApplicationStatus.REJECTED) {
@@ -106,22 +140,22 @@ public class ApplicationSubmissionService {
     }
 
     /**
-     * Étudiant : ses propres candidatures uniquement ({@code studentId} absent ou égal à son compte).
+     * Étudiant ou Alumni : ses propres candidatures uniquement ({@code studentId} absent ou égal à son compte).
      * Administrateur : celles d'un étudiant, ou toutes.
      */
     @Transactional(readOnly = true)
     public Page<JobApplication> listMine(UUID studentId, ApplicationStatus status, Integer page, Integer size,
                                          AuthenticatedUser caller) {
         UUID target;
-        if (STUDENT.equals(caller.role())) {
+        if (CANDIDATES.contains(caller.role())) {
             if (studentId != null && !studentId.equals(caller.id())) {
-                throw forbidden("Un étudiant ne consulte que ses propres candidatures");
+                throw forbidden("On ne consulte que ses propres candidatures");
             }
             target = caller.id();
         } else if (ADMIN.equals(caller.role())) {
             target = studentId;
         } else {
-            throw forbidden("Seuls les étudiants et l'administration consultent ce suivi");
+            throw forbidden("Seuls les étudiants, les Alumni et l'administration consultent ce suivi");
         }
 
         int pageNumber = page == null ? 0 : page;

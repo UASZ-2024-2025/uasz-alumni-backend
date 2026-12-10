@@ -70,6 +70,14 @@ public class StudentProfileEntity {
     @Column(name = "availability_date")
     private LocalDate availabilityDate;
 
+    /** « Je suis inséré » (ALUM-275) : les deux versions du CV et le CV importé sont cachés aux autres. */
+    @Column(name = "cv_hidden", nullable = false)
+    private boolean cvHidden;
+
+    /** Profil CV d'un compte ALUMNI (ALUM-273) : il porte son CV mais n'apparaît pas dans l'annuaire étudiant. */
+    @Column(name = "alumni_account", nullable = false)
+    private boolean alumniAccount;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -118,4 +126,14 @@ public class StudentProfileEntity {
     public void setAvailabilityStatus(AvailabilityStatus availabilityStatus) { this.availabilityStatus = availabilityStatus; }
     public LocalDate getAvailabilityDate() { return availabilityDate; }
     public void setAvailabilityDate(LocalDate availabilityDate) { this.availabilityDate = availabilityDate; }
+    public boolean isCvHidden() { return cvHidden; }
+    public void setCvHidden(boolean cvHidden) { this.cvHidden = cvHidden; }
+    public boolean isAlumniAccount() { return alumniAccount; }
+
+    /** Profil CV d'un Alumni, créé à sa première visite de l'éditeur de CV. */
+    public static StudentProfileEntity forAlumni(UUID userId, String firstName, String lastName, String email) {
+        StudentProfileEntity profile = new StudentProfileEntity(userId, firstName, lastName, email);
+        profile.alumniAccount = true;
+        return profile;
+    }
 }

@@ -89,6 +89,7 @@ public class ApplicationsController implements ApplicationsApi {
                 .studentId(a.getStudentId())
                 .studentName(a.getStudentName())
                 .cvId(a.getCvId())
+                .cvFileId(a.getCvFileId())
                 .coverLetter(a.getCoverLetter())
                 .status(a.getStatus())
                 .createdAt(a.getCreatedAt());

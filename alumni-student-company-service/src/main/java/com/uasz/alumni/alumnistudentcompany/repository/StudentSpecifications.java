@@ -32,6 +32,8 @@ public final class StudentSpecifications {
 
         return (root, cq, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            // le profil CV d'un Alumni (ALUM-273) n'est pas un étudiant de l'annuaire
+            predicates.add(cb.isFalse(root.get("alumniAccount")));
 
             if (query != null && !query.isBlank()) {
                 for (String token : query.trim().split("\\s+")) {

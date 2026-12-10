@@ -28,7 +28,7 @@ public class PlatformStatsService {
         return new PlatformStats()
                 .alumniCount(alumni.count())
                 .employedAlumniCount(alumni.countEmployed())
-                .studentCount(students.count())
+                .studentCount(students.countByAlumniAccountFalse())
                 .companyCount(companies.countByPartnerTrue());
     }
 }

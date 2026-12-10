@@ -5,6 +5,9 @@ metadata:
   namespace: alumni-uasz
   labels:
     app.kubernetes.io/part-of: alumni-uasz
+  annotations:
+    # nginx refuse au-delà de 1 Mo par défaut ; CV PDF jusqu'à 5 Mo (Spring accepte 10 Mo).
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
 spec:
   ingressClassName: nginx
   rules:

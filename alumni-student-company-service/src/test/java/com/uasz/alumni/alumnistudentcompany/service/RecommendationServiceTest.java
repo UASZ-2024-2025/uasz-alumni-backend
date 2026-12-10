@@ -112,6 +112,19 @@ class RecommendationServiceTest {
     }
 
     @Test
+    void refuseLeProfilCvDUnAlumni() {
+        UUID compte = UUID.randomUUID();
+        when(students.findById(compte)).thenReturn(Optional.of(
+                StudentProfileEntity.forAlumni(compte, "Awa", "Diop", "awa@uasz.sn")));
+
+        ApiException e = assertThrows(ApiException.class,
+                () -> service.recommander(UUID.randomUUID(), compte, companyId, "ok"));
+
+        assertEquals("STUDENT_NOT_FOUND", e.getCode());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     void refuseUneEntrepriseNonValidee() {
         UUID profilId = UUID.randomUUID();
         StudentProfileEntity p = profil(profilId, UUID.randomUUID());

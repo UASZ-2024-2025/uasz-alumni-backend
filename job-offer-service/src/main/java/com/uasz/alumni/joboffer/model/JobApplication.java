@@ -47,6 +47,8 @@ public class JobApplication {
 
     private String studentName;
     private UUID cvId;
+    /** CV importé en PDF (ALUM-273), exclusif avec {@link #cvId}. */
+    private UUID cvFileId;
     private String coverLetter;
 
     @Enumerated(EnumType.STRING)
@@ -63,11 +65,17 @@ public class JobApplication {
     }
 
     public JobApplication(Offer offer, UUID studentId, String studentName, UUID cvId, String coverLetter) {
+        this(offer, studentId, studentName, cvId, null, coverLetter);
+    }
+
+    public JobApplication(Offer offer, UUID studentId, String studentName, UUID cvId, UUID cvFileId,
+                          String coverLetter) {
         this.id = UUID.randomUUID();
         this.offer = offer;
         this.studentId = studentId;
         this.studentName = studentName;
         this.cvId = cvId;
+        this.cvFileId = cvFileId;
         this.coverLetter = coverLetter;
         this.status = ApplicationStatus.SUBMITTED;
         this.createdAt = OffsetDateTime.now();
@@ -92,6 +100,7 @@ public class JobApplication {
     public UUID getStudentId() { return studentId; }
     public String getStudentName() { return studentName; }
     public UUID getCvId() { return cvId; }
+    public UUID getCvFileId() { return cvFileId; }
     public String getCoverLetter() { return coverLetter; }
     public ApplicationStatus getStatus() { return status; }
     public OffsetDateTime getCreatedAt() { return createdAt; }

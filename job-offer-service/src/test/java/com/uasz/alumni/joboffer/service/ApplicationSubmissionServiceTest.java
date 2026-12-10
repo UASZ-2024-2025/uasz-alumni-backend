@@ -38,7 +38,9 @@ class ApplicationSubmissionServiceTest {
     private final OfferRepository offers = mock(OfferRepository.class);
     private final JobApplicationRepository applications = mock(JobApplicationRepository.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-    private final ApplicationSubmissionService service = new ApplicationSubmissionService(offers, applications, events);
+    private final CandidateCvs cvs = mock(CandidateCvs.class);
+    private final ApplicationSubmissionService service =
+            new ApplicationSubmissionService(offers, applications, events, cvs);
 
     private final UUID recruiter = UUID.randomUUID();
     private final AuthenticatedUser awa =
@@ -49,6 +51,8 @@ class ApplicationSubmissionServiceTest {
     void setUp() {
         offer = new Offer("Développeur Java", OfferType.JOB, "desc", UUID.randomUUID(), recruiter, "Dakar");
         when(offers.findById(offer.getId())).thenReturn(Optional.of(offer));
+        when(cvs.ownsCv(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn(true);
+        when(cvs.ownsFile(org.mockito.ArgumentMatchers.any())).thenReturn(true);
     }
 
     private ApplicationCreateRequest request(UUID studentId) {
@@ -100,10 +104,64 @@ class ApplicationSubmissionServiceTest {
     }
 
     @Test
-    void seulUnEtudiantPostule_etSeulementPourLuiMeme() {
-        AuthenticatedUser alumni = new AuthenticatedUser(UUID.randomUUID(), "a@uasz.sn", "ALUMNI", "Ali", null);
-        assertStatus(() -> service.submit(offer.getId(), request(alumni.id()), alumni), HttpStatus.FORBIDDEN);
+    void unAlumniPostuleAvecUnCvImporte() {
+        // ALUM-273 : les Alumni postulent aussi, avec leur CV de la plateforme ou un PDF importé
+        AuthenticatedUser alumni = new AuthenticatedUser(UUID.randomUUID(), "a@uasz.sn", "ALUMNI", "Ali Ba", null);
+        UUID file = UUID.randomUUID();
+
+        JobApplication created = service.submit(offer.getId(),
+                new ApplicationCreateRequest(alumni.id()).cvFileId(file), alumni);
+
+        assertThat(created.getStudentId()).isEqualTo(alumni.id());
+        assertThat(created.getCvFileId()).isEqualTo(file);
+        assertThat(created.getCvId()).isNull();
+    }
+
+    @Test
+    void leCvJointDoitEtreCeluiDuCandidat() {
+        // ALUM-273 : jamais le CV (ou le PDF importé) d'un autre
+        UUID cvDAutrui = UUID.randomUUID();
+        when(cvs.ownsCv(awa.id(), cvDAutrui)).thenReturn(false);
+        assertStatus(() -> service.submit(offer.getId(), new ApplicationCreateRequest(awa.id()).cvId(cvDAutrui), awa),
+                HttpStatus.BAD_REQUEST);
+
+        UUID fichierDAutrui = UUID.randomUUID();
+        when(cvs.ownsFile(fichierDAutrui)).thenReturn(false);
+        assertStatus(() -> service.submit(offer.getId(),
+                new ApplicationCreateRequest(awa.id()).cvFileId(fichierDAutrui), awa), HttpStatus.BAD_REQUEST);
+
+        UUID injoignable = UUID.randomUUID();
+        when(cvs.ownsCv(awa.id(), injoignable)).thenThrow(new org.springframework.web.client.ResourceAccessException("x"));
+        assertStatus(() -> service.submit(offer.getId(), new ApplicationCreateRequest(awa.id()).cvId(injoignable), awa),
+                HttpStatus.SERVICE_UNAVAILABLE);
+        org.mockito.Mockito.verify(applications, org.mockito.Mockito.never()).saveAndFlush(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void unSeulCvJoint_etJamaisAUneOffreQuOnAPubliee() {
+        ApplicationCreateRequest deuxCv = request(awa.id()).cvFileId(UUID.randomUUID());
+        assertStatus(() -> service.submit(offer.getId(), deuxCv, awa), HttpStatus.BAD_REQUEST);
+
+        AuthenticatedUser auteur = new AuthenticatedUser(recruiter, "a@uasz.sn", "ALUMNI", "Ali", null);
+        assertStatus(() -> service.submit(offer.getId(), request(recruiter), auteur), HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void seulsEtudiantsEtAlumniPostulent_etSeulementPourEuxMemes() {
+        AuthenticatedUser entreprise = new AuthenticatedUser(UUID.randomUUID(), "rh@x.sn", "ENTREPRISE", "RH", null);
+        assertStatus(() -> service.submit(offer.getId(), request(entreprise.id()), entreprise), HttpStatus.FORBIDDEN);
         assertStatus(() -> service.submit(offer.getId(), request(UUID.randomUUID()), awa), HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void lAlumniVoitSesCandidatures() {
+        AuthenticatedUser alumni = new AuthenticatedUser(UUID.randomUUID(), "a@uasz.sn", "ALUMNI", "Ali", null);
+        Page<JobApplication> page = new PageImpl<>(List.of());
+        when(applications.findByStudentId(any(), any(Pageable.class))).thenReturn(page);
+
+        assertThat(service.listMine(null, null, 0, 20, alumni)).isSameAs(page);
+        verify(applications).findByStudentId(org.mockito.ArgumentMatchers.eq(alumni.id()), any(Pageable.class));
+        assertStatus(() -> service.listMine(UUID.randomUUID(), null, 0, 20, alumni), HttpStatus.FORBIDDEN);
     }
 
     @Test

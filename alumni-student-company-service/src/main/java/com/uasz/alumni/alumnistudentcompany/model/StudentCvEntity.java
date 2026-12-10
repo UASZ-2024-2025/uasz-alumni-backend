@@ -13,6 +13,7 @@ import jakarta.persistence.OrderColumn;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -21,18 +22,19 @@ import java.util.UUID;
 import org.hibernate.annotations.BatchSize;
 
 /**
- * CV d'un étudiant (ALUM-109) : un seul CV par profil, remplacé en entier à chaque mise à jour.
+ * CV d'un étudiant (ALUM-109) : un CV par profil et par langue (ALUM-272), remplacé en entier à chaque mise à jour.
  * Son id est le {@code cvId} repris par les candidatures du job-offer-service.
  */
 @Entity
-@Table(name = "student_cvs")
+@Table(name = "student_cvs", uniqueConstraints = @UniqueConstraint(
+        name = "uq_student_cvs_student_language", columnNames = {"student_id", "language"}))
 public class StudentCvEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "student_id", nullable = false, unique = true)
+    @Column(name = "student_id", nullable = false)
     private UUID studentId;
 
     @Column(name = "title", nullable = false, length = 150)
@@ -50,6 +52,16 @@ public class StudentCvEntity {
     /** Téléphone du compte affiché sur le CV (aperçu et PDF) ; l'étudiant peut le masquer (ALUM-271). */
     @Column(name = "show_phone", nullable = false)
     private boolean showPhone = true;
+
+    /** Informations personnelles facultatives : CV français seulement (ALUM-272). */
+    @Column(name = "birth_date")
+    private LocalDate birthDate;
+
+    @Column(name = "nationality", length = 80)
+    private String nationality;
+
+    @Column(name = "driving_licence", length = 50)
+    private String drivingLicence;
 
     @Column(name = "file_url", length = 500)
     private String fileUrl;
@@ -89,8 +101,9 @@ public class StudentCvEntity {
         // requis par JPA
     }
 
-    public StudentCvEntity(UUID studentId) {
+    public StudentCvEntity(UUID studentId, String language) {
         this.studentId = studentId;
+        this.language = language;
     }
 
     @PrePersist
@@ -112,12 +125,20 @@ public class StudentCvEntity {
     public String getTemplate() { return template; }
     public void setTemplate(String template) { this.template = template; }
     public String getLanguage() { return language; }
-    public void setLanguage(String language) { this.language = language; }
     public boolean isShowPhone() { return showPhone; }
     public void setShowPhone(boolean showPhone) { this.showPhone = showPhone; }
     public String getSummary() { return summary; }
     public void setSummary(String summary) { this.summary = summary; }
     public String getFileUrl() { return fileUrl; }
+    public LocalDate getBirthDate() { return birthDate; }
+    public String getNationality() { return nationality; }
+    public String getDrivingLicence() { return drivingLicence; }
+
+    public void setPersonalDetails(LocalDate birthDate, String nationality, String drivingLicence) {
+        this.birthDate = birthDate;
+        this.nationality = nationality;
+        this.drivingLicence = drivingLicence;
+    }
     public List<String> getSkills() { return skills; }
     public List<Experience> getExperiences() { return experiences; }
     public List<Education> getEducations() { return educations; }
