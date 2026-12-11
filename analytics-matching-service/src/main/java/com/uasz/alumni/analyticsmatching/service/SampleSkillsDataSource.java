@@ -7,8 +7,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * JEU DE TEST (ALUM-164) : actif uniquement avec les profils "local" et "dev".
- * Ailleurs, {@link UnavailableSkillsDataSource} répond 501 tant que les vraies sources
- * (job-offer-service et alumni-student-company-service) ne sont pas branchées.
+ * Ailleurs, {@link HttpSkillsDataSource} lit les vraies sources
+ * (job-offer-service et alumni-student-company-service).
  */
 @Component
 @Profile({"local", "dev"})

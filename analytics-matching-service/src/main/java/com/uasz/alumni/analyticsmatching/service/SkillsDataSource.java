@@ -5,8 +5,8 @@ import java.util.List;
 /**
  * Source des compétences utilisées par le rapport skills gap (ALUM-164).
  * Profils local/dev : {@link SampleSkillsDataSource} (données d'exemple) ; ailleurs :
- * {@link UnavailableSkillsDataSource} (501). Une implémentation interrogeant job-offer-service
- * et alumni-student-company-service viendra avec la communication inter-services (ALUM-83).
+ * {@link HttpSkillsDataSource}, qui lit job-offer-service
+ * et alumni-student-company-service (ALUM-83).
  */
 public interface SkillsDataSource {
 
