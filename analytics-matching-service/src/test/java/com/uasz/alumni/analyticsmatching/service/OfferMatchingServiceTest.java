@@ -15,8 +15,16 @@ import com.uasz.alumni.analyticsmatching.security.AuthenticatedUser;
 import com.uasz.alumni.analyticsmatching.spi.model.OfferMatchResult;
 import com.uasz.alumni.joboffer.spi.model.JobOffer;
 import com.uasz.alumni.joboffer.spi.model.OfferType;
+import com.uasz.alumni.joboffer.spi.model.RemoteType;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,7 +35,9 @@ class OfferMatchingServiceTest {
 
     private final StudentProfilesClient students = mock(StudentProfilesClient.class);
     private final JobOffersClient offers = mock(JobOffersClient.class);
-    private final OfferMatchingService service = new OfferMatchingService(students, offers);
+    private static final Instant NOW = Instant.parse("2026-12-12T12:00:00Z");
+    private final OfferMatchingService service =
+            new OfferMatchingService(students, offers, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final UUID userId = UUID.randomUUID();
     private final UUID profileId = UUID.randomUUID();
@@ -46,6 +56,7 @@ class OfferMatchingServiceTest {
         when(students.find(profileId)).thenReturn(Optional.of(profile));
         when(students.find(userId)).thenReturn(Optional.of(profile));
         when(offers.listOpen()).thenReturn(List.of(reactInternship, partial, javaJob));
+        when(offers.appliedOfferIds(userId)).thenReturn(Set.of());
     }
 
     @Test
@@ -61,14 +72,108 @@ class OfferMatchingServiceTest {
     }
 
     @Test
-    void seuilParDefautEst50() {
+    void aucunSeuilParDefaut_offresSansPointCommunExclues() {
+        // « Stage front » : aucune compétence ni aucun intérêt en commun (score 13), exclue même sans seuil
         assertThat(service.matchingOffers(userId, null, student))
-                .extracting(OfferMatchResult::getOfferTitle).doesNotContain("Stage front");
+                .extracting(OfferMatchResult::getOfferTitle).containsExactly("Développeur Java", "Back-end");
+    }
+
+    @Test
+    void minScoreExpliciteFiltreToujours() {
+        assertThat(service.matchingOffers(profileId, 60, student))
+                .extracting(OfferMatchResult::getOfferTitle).containsExactly("Développeur Java");
     }
 
     @Test
     void administrateurConsulteNImporteQuelEtudiant() {
-        assertThat(service.matchingOffers(profileId, 0, admin)).hasSize(3);
+        assertThat(service.matchingOffers(profileId, 0, admin)).hasSize(2);
+    }
+
+    @Test
+    void offresDejaPostuleesExclues() {
+        when(offers.appliedOfferIds(userId)).thenReturn(Set.of(javaJob.getId()));
+
+        assertThat(service.matchingOffers(profileId, null, admin))
+                .extracting(OfferMatchResult::getOfferTitle).containsExactly("Back-end");
+    }
+
+    @Test
+    void offresExpireesExclues() {
+        partial.deadline(LocalDate.parse("2026-12-11"));
+        javaJob.deadline(LocalDate.parse("2026-12-12"));
+
+        assertThat(service.matchingOffers(profileId, null, student))
+                .extracting(OfferMatchResult::getOfferTitle).containsExactly("Développeur Java");
+    }
+
+    @Test
+    void offreSansCompetenceExigeeMaisInteretRetrouveGardee() {
+        StudentProfile curious = new StudentProfile().id(profileId).userId(userId)
+                .skills(List.of("java")).interests(List.of("Cloud"));
+        when(students.find(profileId)).thenReturn(Optional.of(curious));
+        JobOffer cloud = offer("Ingénieur Cloud", OfferType.JOB);
+        when(offers.listOpen()).thenReturn(List.of(cloud, reactInternship));
+
+        assertThat(service.matchingOffers(profileId, null, student)).singleElement().satisfies(r -> {
+            assertThat(r.getOfferTitle()).isEqualTo("Ingénieur Cloud");
+            assertThat(r.getMatchingInterests()).containsExactly("Cloud");
+        });
+    }
+
+    @Test
+    void offreTresPertinenteAnciennePasseDevantRecentePeuPertinente() {
+        javaJob.createdAt(daysAgo(45));  // 90 → rang 76,5
+        partial.createdAt(daysAgo(2));   // 55 → rang 61,75
+
+        assertThat(service.matchingOffers(profileId, null, student))
+                .extracting(OfferMatchResult::getOfferTitle).containsExactly("Développeur Java", "Back-end");
+    }
+
+    @Test
+    void aPertinenceEgaleLaPlusRecenteDAbord() {
+        JobOffer older = offer("Java senior", OfferType.JOB, "Java", "Spring Boot").createdAt(daysAgo(6));
+        JobOffer newer = offer("Java junior", OfferType.JOB, "Java", "Spring Boot").createdAt(daysAgo(1));
+        when(offers.listOpen()).thenReturn(List.of(older, newer));
+
+        assertThat(service.matchingOffers(profileId, null, student))
+                .extracting(OfferMatchResult::getOfferTitle).containsExactly("Java junior", "Java senior");
+    }
+
+    @Test
+    void cinquanteResultatsAuPlus() {
+        List<JobOffer> many = new ArrayList<>();
+        for (int i = 0; i < 60; i++) {
+            many.add(offer("Offre " + i, OfferType.JOB, "Java"));
+        }
+        when(offers.listOpen()).thenReturn(many);
+
+        assertThat(service.matchingOffers(profileId, null, student)).hasSize(50);
+    }
+
+    @Test
+    void champsDeContexteRemplis() {
+        OffsetDateTime published = daysAgo(3);
+        javaJob.location("Dakar").remoteType(RemoteType.HYBRID).createdAt(published)
+                .deadline(LocalDate.parse("2026-12-20"));
+
+        OfferMatchResult first = service.matchingOffers(profileId, null, student).getFirst();
+
+        assertThat(first.getOfferTitle()).isEqualTo("Développeur Java");
+        assertThat(first.getOfferType()).hasToString("JOB");
+        assertThat(first.getLocation()).isEqualTo("Dakar");
+        assertThat(first.getRemoteType()).hasToString("HYBRID");
+        assertThat(first.getPublishedAt()).isEqualTo(published);
+        assertThat(first.getDeadline()).isEqualTo(LocalDate.parse("2026-12-20"));
+        assertThat(first.getMatchingInterests()).isEmpty();
+        assertThat(first.getAvailabilityMatch()).isTrue();
+    }
+
+    @Test
+    void candidaturesInjoignablesRecoit503() {
+        when(offers.appliedOfferIds(userId)).thenThrow(new ResourceAccessException("timeout"));
+        assertThatThrownBy(() -> service.matchingOffers(profileId, null, student))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
     }
 
     @Test
@@ -106,6 +211,10 @@ class OfferMatchingServiceTest {
         assertThatThrownBy(() -> service.matchingOffers(profileId, 50, student))
                 .isInstanceOfSatisfying(ApiException.class,
                         e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+    }
+
+    private static OffsetDateTime daysAgo(int days) {
+        return NOW.minusSeconds(days * 86_400L).atOffset(ZoneOffset.UTC);
     }
 
     private static JobOffer offer(String title, OfferType type, String... skills) {

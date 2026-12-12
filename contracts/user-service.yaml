@@ -5,7 +5,7 @@ info:
     Microservice de gestion des utilisateurs et de l'authentification pour la plateforme de gestion des Alumni du Master Informatique (UASZ).
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.40.0
+  version: 1.41.0
 servers:
   - url: https://api.alumni-uasz.sn/user-service/v1
     description: Serveur de production

@@ -25,6 +25,17 @@ class MatchScoreCalculatorTest {
             "Microservices déployés dans le Cloud.",
             JOB);
 
+    @Test
+    void interetsRetrouvesRenvoyesAvecLeursLibelles() {
+        StudentProfileData student = new StudentProfileData(List.of("java"),
+                List.of("Cloud", "Design", "Microservices", "cloud"), null);
+        OfferData offer = new OfferData(List.of("Java"), "Développeur Backend",
+                "Microservices déployés dans le Cloud", JOB);
+
+        assertThat(MatchScoreCalculator.compute(student, offer).matchingInterests())
+                .containsExactly("Cloud", "Microservices");
+    }
+
     @Nested
     class CasDuTicket {
 
