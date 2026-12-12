@@ -65,10 +65,16 @@ public class CvFileService {
 
     @Transactional(readOnly = true)
     public CvFile mine() {
-        return files.findFirstByOwnerUserIdOrderByCreatedAtDesc(currentUserProvider.require().id())
+        return files.findFirstByOwnerUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(currentUserProvider.require().id())
                 .map(CvFileService::toDto)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CV_FILE_NOT_FOUND",
                         "Vous n'avez pas encore importé de CV"));
+    }
+
+    /** Sans CV importé, ne fait rien. */
+    @Transactional
+    public void deleteMine() {
+        files.retireAll(currentUserProvider.require().id());
     }
 
     @Transactional(readOnly = true)

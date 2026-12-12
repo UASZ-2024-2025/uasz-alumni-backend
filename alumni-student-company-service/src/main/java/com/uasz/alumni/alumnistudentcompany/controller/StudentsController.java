@@ -105,6 +105,12 @@ public class StudentsController implements StudentsApi {
     }
 
     @Override
+    public ResponseEntity<Void> deleteMyCvFile() {
+        cvFileService.deleteMine();
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     public ResponseEntity<Resource> downloadCvFile(UUID id) {
         CvFileEntity file = cvFileService.get(id);
         // nom choisi par l'auteur : peut contenir des accents

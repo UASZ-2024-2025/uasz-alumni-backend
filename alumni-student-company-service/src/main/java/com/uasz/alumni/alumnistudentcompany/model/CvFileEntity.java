@@ -40,6 +40,10 @@ public class CvFileEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Retiré par son auteur : plus proposé, mais lisible par les candidatures qui l'ont joint. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     protected CvFileEntity() {
         // requis par JPA
     }

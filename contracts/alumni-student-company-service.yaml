@@ -6,7 +6,7 @@ info:
     des entreprises partenaires et des promotions académiques pour la plateforme Alumni UASZ.
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.42.0
+  version: 1.43.0
 servers:
   - url: https://api.alumni-uasz.sn/alumni-student-company-service/v1
     description: Serveur de production
@@ -467,6 +467,22 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
+    delete:
+      tags:
+        - Students
+      summary: Retirer son CV importé
+      description: |
+        Retire tous les CV importés par l'appelant : ils ne sont plus proposés sur sa fiche ni à la candidature.
+        Les candidatures déjà envoyées gardent le fichier joint. Sans CV importé, répond aussi 204.
+      operationId: deleteMyCvFile
+      responses:
+        "204":
+          description: CV retiré
+        "401":
+          $ref: "#/components/responses/Unauthorized"
       security:
         - bearerAuth: []
 
