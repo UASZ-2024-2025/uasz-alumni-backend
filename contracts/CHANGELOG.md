@@ -1,5 +1,19 @@
 # Journal des modifications des contrats OpenAPI
 
+## 1.41.0 (offres recommandées à la LinkedIn, ALUM-279)
+
+Évolution compatible : champs ajoutés, aucun retiré.
+
+### analytics-matching-service
+- `getMatchingOffersForStudent` : offres classées par pertinence et fraîcheur ; exclusion des offres déjà postulées,
+  expirées ou sans compétence ni intérêt en commun ; 50 offres au plus.
+- `minScore` n'a plus de valeur par défaut : absent, aucun seuil sur le score.
+- **Ajout** dans `OfferMatchResult` de `matchingInterests`, `availabilityMatch`, `offerType` (`MatchOfferType`),
+  `location`, `remoteType` (`MatchRemoteType`), `publishedAt` et `deadline`.
+
+### Tous les contrats
+- `info.version` passe de 1.40.0 à **1.41.0**.
+
 ## 1.40.0 (remarques de la Sprint Review, ALUM-272 à ALUM-275)
 
 Évolution compatible pour les clients existants. Un CV anglais déjà enregistré passe sur le modèle `RESUME_CLASSIC`
