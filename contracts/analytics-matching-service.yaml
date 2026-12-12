@@ -6,7 +6,7 @@ info:
     et offres d'emploi/stage, ainsi que de la génération des métriques statistiques pour le tableau de bord de l'administrateur.
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.40.0
+  version: 1.41.0
 servers:
   - url: https://api.alumni-uasz.sn/analytics-matching-service/v1
     description: Serveur de production
@@ -26,7 +26,11 @@ paths:
       tags:
         - Matchings
       summary: Recommander les offres d'emploi/stage les plus adaptées à un étudiant
-      description: Algorithme d'analyse croisée des compétences, intérêts et disponibilités de l'étudiant avec les offres publiées.
+      description: |
+        Offres ouvertes classées « à la LinkedIn » (ALUM-279) : pertinence (compétences, intérêts, disponibilité,
+        voir `matchScore`) pondérée par la fraîcheur de l'offre. Sont exclues les offres auxquelles l'étudiant a déjà
+        postulé, celles dont la date limite est passée et celles sans aucune compétence ni aucun intérêt en commun
+        avec le profil. 50 offres au plus.
       operationId: getMatchingOffersForStudent
       parameters:
         - name: studentId
@@ -37,11 +41,12 @@ paths:
             format: uuid
         - name: minScore
           in: query
-          description: Score minimal d'adéquation en pourcentage (ex. 60)
+          description: |
+            Score minimal d'adéquation en pourcentage (ex. 60). Absent : aucun seuil ; les offres sans compétence ni
+            intérêt en commun restent exclues.
           required: false
           schema:
             type: integer
-            default: 50
       responses:
         "200":
           description: Liste des offres recommandées avec score de correspondance
@@ -261,6 +266,46 @@ components:
           items:
             type: string
           example: ["Kubernetes"]
+        matchingInterests:
+          type: array
+          items:
+            type: string
+          example: ["Cloud", "Microservices"]
+          description: Centres d'intérêt de l'étudiant retrouvés dans l'offre (libellés de l'étudiant)
+        availabilityMatch:
+          type: boolean
+          description: Vrai si la disponibilité de l'étudiant correspond pleinement au type de l'offre
+        offerType:
+          $ref: "#/components/schemas/MatchOfferType"
+        location:
+          type: string
+          example: "Dakar"
+        remoteType:
+          $ref: "#/components/schemas/MatchRemoteType"
+        publishedAt:
+          type: string
+          format: date-time
+          description: Date de publication de l'offre
+        deadline:
+          type: string
+          format: date
+          example: "2026-12-31"
+          description: Date limite de candidature
+
+    MatchOfferType:
+      type: string
+      description: Type de l'offre (valeurs de `OfferType` dans job-offer-service)
+      enum:
+        - INTERNSHIP
+        - JOB
+
+    MatchRemoteType:
+      type: string
+      description: Mode de travail (valeurs de `RemoteType` dans job-offer-service)
+      enum:
+        - ON_SITE
+        - HYBRID
+        - REMOTE
 
     CandidateMatchResult:
       type: object

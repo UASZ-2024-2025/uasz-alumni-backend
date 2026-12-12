@@ -60,11 +60,12 @@ public final class MatchScoreCalculator {
     public record OfferData(Collection<String> requiredSkills, String title, String description, String type) { }
 
     /**
-     * Résultat : score global, détail par critère (entre 0 et 1) et compétences de l'offre, avec le libellé
-     * de l'offre, présentes ou absentes chez l'étudiant.
+     * Résultat : score global, détail par critère (entre 0 et 1), compétences de l'offre (libellés de l'offre)
+     * présentes ou absentes chez l'étudiant, et intérêts de l'étudiant (ses libellés) retrouvés dans l'offre.
      */
     public record MatchScore(int matchScore, List<String> matchingSkills, List<String> missingSkills,
-                             double skillsScore, double interestsScore, double availabilityScore) { }
+                             double skillsScore, double interestsScore, double availabilityScore,
+                             List<String> matchingInterests) { }
 
     private MatchScoreCalculator() { }
 
@@ -84,12 +85,14 @@ public final class MatchScoreCalculator {
         // à tous les étudiants et remonterait en tête des recommandations).
         double skills = requiredCount == 0 ? NEUTRAL : (double) matching.size() / requiredCount;
 
-        double interests = interestsScore(student.interests(), offer);
+        List<String> foundInterests = matchingInterests(student.interests(), offer);
+        double interests = interestsScore(student.interests(), foundInterests.size());
         double availability = availabilityScore(student.availabilityStatus(), offer.type());
 
         int score = (int) Math.round(SKILLS_WEIGHT * skills + INTERESTS_WEIGHT * interests
                 + AVAILABILITY_WEIGHT * availability);
-        return new MatchScore(score, List.copyOf(matching), List.copyOf(missing), skills, interests, availability);
+        return new MatchScore(score, List.copyOf(matching), List.copyOf(missing), skills, interests, availability,
+                foundInterests);
     }
 
     /**
@@ -98,19 +101,35 @@ public final class MatchScoreCalculator {
      * intérêts nombreux n'est pas pénalisé.
      */
     static double interestsScore(Collection<String> interests, OfferData offer) {
+        return interestsScore(interests, matchingInterests(interests, offer).size());
+    }
+
+    private static double interestsScore(Collection<String> interests, int found) {
+        int declared = distinctByKey(interests).size();
+        if (declared == 0) {
+            return NEUTRAL;
+        }
+        return Math.min(1.0, (double) found / Math.min(declared, INTERESTS_FOR_FULL_SCORE));
+    }
+
+    /**
+     * Intérêts de l'étudiant retrouvés dans l'offre (compétences exigées, titre, description), avec le libellé de
+     * l'étudiant, dans son ordre, sans doublon.
+     */
+    static List<String> matchingInterests(Collection<String> interests, OfferData offer) {
         Map<String, String> distinct = distinctByKey(interests);
         if (distinct.isEmpty()) {
-            return NEUTRAL;
+            return List.of();
         }
         Set<String> requiredKeys = keys(offer.requiredSkills());
         String offerText = " " + SkillNormalizer.text(join(offer.title(), offer.description())) + " ";
         String offerCompact = SkillNormalizer.key(offerText.replace(" ", ""));
-        long found = distinct.entrySet().stream()
+        return distinct.entrySet().stream()
                 .filter(e -> requiredKeys.contains(e.getKey())
                         || containsWord(offerText, SkillNormalizer.text(e.getValue()))
                         || (e.getKey().length() >= MIN_KEY_LENGTH_FOR_CONTAINS && offerCompact.contains(e.getKey())))
-                .count();
-        return Math.min(1.0, (double) found / Math.min(distinct.size(), INTERESTS_FOR_FULL_SCORE));
+                .map(Map.Entry::getValue)
+                .toList();
     }
 
     static double availabilityScore(String availabilityStatus, String offerType) {

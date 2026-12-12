@@ -2,6 +2,8 @@ package com.uasz.alumni.analyticsmatching.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -74,6 +76,16 @@ class MatchingsControllerWebTest {
                 .andExpect(jsonPath("$[0].offerTitle").value("Développeur Java"))
                 .andExpect(jsonPath("$[0].matchScore").value(90))
                 .andExpect(jsonPath("$[0].matchingSkills[0]").value("Java"));
+    }
+
+    @Test
+    void sansMinScore_aucunSeuilTransmis() throws Exception {
+        when(offerMatching.matchingOffers(eq(STUDENT), isNull(), any())).thenReturn(List.of());
+
+        mvc.perform(get(URL).header("Authorization", "Bearer " + token(STUDENT, "ETUDIANT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+        verify(offerMatching).matchingOffers(eq(STUDENT), isNull(), any());
     }
 
     @Test

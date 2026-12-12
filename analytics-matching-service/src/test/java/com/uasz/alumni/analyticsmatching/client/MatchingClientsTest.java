@@ -67,6 +67,17 @@ class MatchingClientsTest {
                     : "[{\"id\":\"" + UUID.randomUUID() + "\",\"title\":\"C\"}]";
             reply(exchange, 200, "{\"content\":" + content + ",\"totalElements\":3,\"page\":0,\"size\":100}");
         });
+        server.createContext("/jo/v1/applications", exchange -> {
+            record(exchange);
+            String query = exchange.getRequestURI().getQuery();
+            StringBuilder content = new StringBuilder();
+            int count = query.contains("page=0") ? 100 : 1;
+            for (int i = 0; i < count; i++) {
+                content.append(i == 0 ? "" : ",").append("{\"id\":\"").append(UUID.randomUUID())
+                        .append("\",\"offerId\":\"").append(UUID.randomUUID()).append("\"}");
+            }
+            reply(exchange, 200, "{\"content\":[" + content + "],\"totalElements\":101,\"page\":0,\"size\":100}");
+        });
         server.start();
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", CALLER);
@@ -138,6 +149,16 @@ class MatchingClientsTest {
 
         assertThat(client.find(KNOWN)).hasValueSatisfying(o -> assertThat(o.getPublisherId()).isEqualTo(KNOWN));
         assertThat(client.find(UUID.randomUUID())).isEmpty();
+        assertThat(received).allSatisfy(r -> assertThat(r[1]).isEqualTo(CALLER));
+    }
+
+    @Test
+    void candidaturesLuesSurToutesLesPages() {
+        JobOffersClient client = new JobOffersClient(base("/jo/v1"), Duration.ofSeconds(1), TIMEOUT);
+
+        assertThat(client.appliedOfferIds(KNOWN)).hasSize(101);
+        assertThat(received).hasSize(2);
+        assertThat(received.getFirst()[0]).contains("studentId=" + KNOWN).contains("page=0").contains("size=100");
         assertThat(received).allSatisfy(r -> assertThat(r[1]).isEqualTo(CALLER));
     }
 }
