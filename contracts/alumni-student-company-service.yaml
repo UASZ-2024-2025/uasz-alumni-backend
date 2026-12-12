@@ -1523,6 +1523,8 @@ paths:
       description: |
         Les diplômés sont les Alumni dont l'année de diplôme et la spécialité sont celles de la promotion,
         triés par nom puis prénom ; leur nombre est égal à `graduateCount`.
+        Un profil masqué n'apparaît (et n'est compté) que pour son propriétaire et l'administrateur ; `email` est
+        absent si les coordonnées sont masquées.
         Chaque élément reprend le schéma `StudentProfile`, mais son `id` est celui du **profil Alumni** :
         il s'utilise avec `GET /alumni/{id}`, et non avec `GET /students/{id}` (qui répondrait 404).
       operationId: getPromotionGraduates
@@ -1651,7 +1653,7 @@ paths:
         personnelle** (ni nom, ni email, ni identifiant). Les deux filtres sont facultatifs et se cumulent :
         `graduationYear` est exact ; `specialty` est comparée sans tenir compte de la casse ni des espaces en début
         et fin. Résultat trié par année de diplôme décroissante, puis par spécialité. Sans filtre, tous les diplômés
-        sont renvoyés (liste non paginée).
+        sont renvoyés (liste non paginée). Les profils masqués sont inclus : la statistique ne nomme personne.
 
         - `employed` : vrai si l'Alumni a une expérience professionnelle en cours (`isCurrent`).
         - `experienceStartDates` : dates de début de toutes ses expériences, de la plus ancienne à la plus récente.
@@ -2029,7 +2031,7 @@ components:
           description: Faux, le profil n'est lu que par son propriétaire et l'administrateur
         professionalVisible:
           type: boolean
-          description: Faux, « À propos », expériences et sections sont masqués aux autres
+          description: Faux, titre, secteur, lieu, « À propos », expériences et sections sont masqués aux autres
         contactVisible:
           type: boolean
           description: Faux, l'email et le lien LinkedIn sont masqués aux autres

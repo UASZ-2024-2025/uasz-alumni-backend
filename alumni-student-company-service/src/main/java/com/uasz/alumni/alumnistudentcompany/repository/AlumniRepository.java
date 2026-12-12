@@ -38,12 +38,6 @@ public interface AlumniRepository extends JpaRepository<Alumni, UUID>, JpaSpecif
     List<Alumni> findByGraduationYearAndSpecialtyIgnoreCaseOrderByLastNameAscFirstNameAsc(Integer graduationYear,
                                                                                            String specialty);
 
-    /** Nombre de diplômés d'une promotion : même règle (et même index) que la liste. */
-    @Query("""
-            select count(a) from Alumni a
-            where a.graduationYear = :graduationYear and lower(a.specialty) = lower(:specialty)""")
-    long countByGraduationYearAndSpecialtyIgnoreCase(Integer graduationYear, String specialty);
-
     /** Nombre d'Alumni ayant un poste ou une entreprise renseigné (insertion professionnelle). */
     @Query("""
             select count(a) from Alumni a

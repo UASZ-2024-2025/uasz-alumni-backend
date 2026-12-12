@@ -11,6 +11,8 @@
 - **Ajout** dans les expériences de `employmentType`, `location` et `skills`.
 - **Ajout** des sections du profil (`/alumni/{id}/entries`), de leurs fichiers joints, de la photo
   (`/alumni/{id}/photo`) et de la bannière (`/alumni/{id}/banner`).
+- **Visibilité** : `/promotions/{id}/graduates` et `graduateCount` excluent les profils masqués ; `headline`,
+  `industry` et `location` suivent `professionalVisible` ; la section d'un élément ne se modifie pas.
 
 ### Tous les contrats
 - `info.version` passe de 1.41.0 à **1.42.0**.

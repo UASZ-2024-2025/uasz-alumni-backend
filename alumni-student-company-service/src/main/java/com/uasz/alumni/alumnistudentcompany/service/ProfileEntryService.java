@@ -44,7 +44,11 @@ public class ProfileEntryService {
             ProfileEntryRequest request) {
         Alumni alumni = access.owned(id);
         ProfileEntry entry = find(alumni, entryId);
-        entry.update(section(request), content(request));
+        // changer de section contournerait la limite par section et les règles des fichiers joints
+        if (!entry.getSection().equals(section(request))) {
+            throw badRequest("La section d'un élément ne peut pas être modifiée");
+        }
+        entry.update(entry.getSection(), content(request));
         List<ProfileFile> attached = files.findByAlumniIdOrderByCreatedAtAsc(alumni.getId()).stream()
                 .filter(f -> entryId.equals(f.getEntryId())).map(ProfileEntryService::toDto).toList();
         return toDto(entry, attached);

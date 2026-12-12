@@ -30,9 +30,12 @@ public class PromotionService {
     private final PromotionRepository promotions;
     private final AlumniRepository alumni;
 
-    public PromotionService(PromotionRepository promotions, AlumniRepository alumni) {
+    private final ProfileAccess access;
+
+    public PromotionService(PromotionRepository promotions, AlumniRepository alumni, ProfileAccess access) {
         this.promotions = promotions;
         this.alumni = alumni;
+        this.access = access;
     }
 
     @Transactional(readOnly = true)
@@ -108,27 +111,31 @@ public class PromotionService {
     @Transactional(readOnly = true)
     public List<StudentProfile> graduates(UUID promotionId) {
         PromotionEntity promotion = find(promotionId);
+        return visibleGraduates(promotion).stream().map(this::toGraduate).toList();
+    }
+
+    /** Liste et compteur suivent la visibilité des profils (ALUM-323). */
+    private List<Alumni> visibleGraduates(PromotionEntity promotion) {
         return alumni.findByGraduationYearAndSpecialtyIgnoreCaseOrderByLastNameAscFirstNameAsc(
                         promotion.getAcademicYear(), promotion.getSpecialty())
-                .stream().map(PromotionService::toGraduate).toList();
+                .stream().filter(a -> a.isProfileVisible() || access.seesAll(a)).toList();
     }
 
     private Promotion toDto(PromotionEntity p) {
-        long count = alumni.countByGraduationYearAndSpecialtyIgnoreCase(p.getAcademicYear(), p.getSpecialty());
         return new Promotion()
                 .id(p.getId())
                 .academicYear(p.getAcademicYear())
                 .specialty(p.getSpecialty())
-                .graduateCount(Math.toIntExact(count));
+                .graduateCount(visibleGraduates(p).size());
     }
 
-    private static StudentProfile toGraduate(Alumni a) {
+    private StudentProfile toGraduate(Alumni a) {
         return new StudentProfile()
                 .id(a.getId())
                 .userId(a.getUserId())
                 .firstName(a.getFirstName())
                 .lastName(a.getLastName())
-                .email(a.getEmail())
+                .email(access.showsContact(a) ? a.getEmail() : null)
                 .specialty(a.getSpecialty())
                 .academicYear(a.getGraduationYear());
     }

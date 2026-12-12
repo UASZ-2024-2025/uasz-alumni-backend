@@ -28,7 +28,8 @@ class PromotionServiceTest {
 
     private final PromotionRepository promotions = mock(PromotionRepository.class);
     private final AlumniRepository alumni = mock(AlumniRepository.class);
-    private final PromotionService service = new PromotionService(promotions, alumni);
+    private final ProfileAccess access = mock(ProfileAccess.class);
+    private final PromotionService service = new PromotionService(promotions, alumni, access);
 
     private static PromotionCreateRequest request(Integer year, String specialty) {
         return new PromotionCreateRequest().academicYear(year).specialty(specialty);
@@ -41,7 +42,9 @@ class PromotionServiceTest {
     @Test
     void creeUnePromotionAvecSpecialiteNettoyeeEtGraduateCountCalcule() {
         when(promotions.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
-        when(alumni.countByGraduationYearAndSpecialtyIgnoreCase(2025, "Master Génie Logiciel")).thenReturn(3L);
+        Alumni diplome = Alumni.provisioned(UUID.randomUUID(), "Awa", "Diop", "awa@uasz.sn");
+        when(alumni.findByGraduationYearAndSpecialtyIgnoreCaseOrderByLastNameAscFirstNameAsc(2025, "Master Génie Logiciel"))
+                .thenReturn(List.of(diplome, diplome, diplome));
 
         Promotion created = service.create(request(2025, "  Master Génie Logiciel "));
 
@@ -96,8 +99,9 @@ class PromotionServiceTest {
     void listeLesPromotionsAvecLeurNombreDeDiplomes() {
         when(promotions.findAllByOrderByAcademicYearDescSpecialtyAsc()).thenReturn(List.of(
                 new PromotionEntity(2025, "Génie Logiciel"), new PromotionEntity(2024, "Réseaux")));
-        when(alumni.countByGraduationYearAndSpecialtyIgnoreCase(2025, "Génie Logiciel")).thenReturn(2L);
-        when(alumni.countByGraduationYearAndSpecialtyIgnoreCase(2024, "Réseaux")).thenReturn(0L);
+        Alumni awa = Alumni.provisioned(UUID.randomUUID(), "Awa", "Diop", "awa@uasz.sn");
+        when(alumni.findByGraduationYearAndSpecialtyIgnoreCaseOrderByLastNameAscFirstNameAsc(2025, "Génie Logiciel"))
+                .thenReturn(List.of(awa, awa));
 
         List<Promotion> list = service.list();
 
@@ -116,7 +120,7 @@ class PromotionServiceTest {
         when(promotions.findById(id)).thenReturn(Optional.of(promo));
         when(alumni.findByGraduationYearAndSpecialtyIgnoreCaseOrderByLastNameAscFirstNameAsc(2025, "Génie Logiciel"))
                 .thenReturn(List.of(awa, moussa));
-        when(alumni.countByGraduationYearAndSpecialtyIgnoreCase(2025, "Génie Logiciel")).thenReturn(2L);
+        when(access.showsContact(any())).thenReturn(true);
 
         List<StudentProfile> graduates = service.graduates(id);
 
@@ -126,6 +130,24 @@ class PromotionServiceTest {
         assertThat(graduates.get(0).getAcademicYear()).isEqualTo(2025);
         when(promotions.findAllByOrderByAcademicYearDescSpecialtyAsc()).thenReturn(List.of(promo));
         assertThat(service.list().get(0).getGraduateCount()).isEqualTo(graduates.size());
+    }
+
+    @Test
+    void unProfilMasqueSortDeLaListeEtDuCompteurEtLesCoordonneesMasqueesSontVidees() {
+        PromotionEntity promo = new PromotionEntity(2025, "GL");
+        Alumni masque = Alumni.provisioned(UUID.randomUUID(), "Awa", "Diop", "awa@uasz.sn");
+        masque.show(false, null, null);
+        Alumni discret = Alumni.provisioned(UUID.randomUUID(), "Moussa", "Ndiaye", "moussa@uasz.sn");
+        when(promotions.findById(promo.getId())).thenReturn(Optional.of(promo));
+        when(promotions.findAllByOrderByAcademicYearDescSpecialtyAsc()).thenReturn(List.of(promo));
+        when(alumni.findByGraduationYearAndSpecialtyIgnoreCaseOrderByLastNameAscFirstNameAsc(2025, "GL"))
+                .thenReturn(List.of(masque, discret));
+
+        List<StudentProfile> graduates = service.graduates(promo.getId());
+
+        assertThat(graduates).extracting(StudentProfile::getLastName).containsExactly("Ndiaye");
+        assertThat(graduates.get(0).getEmail()).isNull();
+        assertThat(service.list().get(0).getGraduateCount()).isEqualTo(1);
     }
 
     @Test

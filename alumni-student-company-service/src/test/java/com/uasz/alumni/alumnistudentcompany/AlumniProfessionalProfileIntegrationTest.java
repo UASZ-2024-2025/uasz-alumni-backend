@@ -72,6 +72,8 @@ class AlumniProfessionalProfileIntegrationTest {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.tags.length()").value(1)));
         json(HttpMethod.PUT, url + "/entries/" + entry, owner, "{\"section\":\"SKILL\",\"title\":\"Java 21\"}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Java 21"));
+        json(HttpMethod.PUT, url + "/entries/" + entry, owner, "{\"section\":\"PROJECT\",\"title\":\"x\"}")
+                .andExpect(status().isBadRequest());
         json(HttpMethod.POST, url + "/experiences", owner, "{\"companyName\":\"Sonatel\",\"position\":\"Dev\","
                 + "\"startDate\":\"2024-01-01\",\"isCurrent\":true,\"employmentType\":\"CDI\",\"skills\":[\"Java\"]}")
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.skills[0]").value("Java"));
@@ -107,11 +109,14 @@ class AlumniProfessionalProfileIntegrationTest {
                 .andExpect(status().isCreated()));
         mvc.perform(get(url + "/files/" + file).with(visitor)).andExpect(status().isOk());
 
-        json(HttpMethod.PUT, url, owner, "{\"professionalVisible\":false,\"contactVisible\":false,\"about\":\"Secret\"}")
+        json(HttpMethod.PUT, url, owner, "{\"professionalVisible\":false,\"contactVisible\":false,\"about\":\"Secret\","
+                + "\"headline\":\"Dev chez Sonatel\",\"industry\":\"Télécoms\",\"location\":\"Dakar\"}")
                 .andExpect(status().isOk());
 
         mvc.perform(get(url).with(visitor)).andExpect(jsonPath("$.entries.length()").value(0))
                 .andExpect(jsonPath("$.about").doesNotExist()).andExpect(jsonPath("$.email").doesNotExist());
+        mvc.perform(get(url).with(visitor)).andExpect(jsonPath("$.headline").doesNotExist())
+                .andExpect(jsonPath("$.industry").doesNotExist()).andExpect(jsonPath("$.location").doesNotExist());
         mvc.perform(get(url + "/files/" + file).with(visitor)).andExpect(status().isNotFound());
         mvc.perform(get(url).with(owner)).andExpect(jsonPath("$.entries[0].files.length()").value(1))
                 .andExpect(jsonPath("$.about").value("Secret"));
