@@ -1,5 +1,20 @@
 package com.uasz.alumni.alumnistudentcompany.controller;
 
+import com.uasz.alumni.alumnistudentcompany.model.ProfileFile.Kind;
+import com.uasz.alumni.alumnistudentcompany.service.ProfileEntryService;
+import com.uasz.alumni.alumnistudentcompany.service.ProfileFileService;
+import com.uasz.alumni.alumnistudentcompany.spi.model.EmploymentType;
+import com.uasz.alumni.alumnistudentcompany.spi.model.ProfileEntry;
+import com.uasz.alumni.alumnistudentcompany.spi.model.ProfileEntryRequest;
+import com.uasz.alumni.alumnistudentcompany.spi.model.ProfileFile;
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 import com.uasz.alumni.alumnistudentcompany.model.Experience;
 import com.uasz.alumni.alumnistudentcompany.model.Recommendation;
 import com.uasz.alumni.alumnistudentcompany.security.AuthenticatedUser;
@@ -31,9 +46,14 @@ public class AlumniController implements AlumniApi {
     private final AlumniProfileService profiles;
     private final AlumniHomeSummaryService homeSummary;
     private final RecommendationService recommendations;
+    private final ProfileEntryService entries;
+    private final ProfileFileService files;
 
     public AlumniController(AlumniExperienceService experiences, AlumniProfileService profiles,
-                            AlumniHomeSummaryService homeSummary, RecommendationService recommendations) {
+                            AlumniHomeSummaryService homeSummary, RecommendationService recommendations,
+                            ProfileEntryService entries, ProfileFileService files) {
+        this.entries = entries;
+        this.files = files;
         this.experiences = experiences;
         this.profiles = profiles;
         this.homeSummary = homeSummary;
@@ -107,6 +127,91 @@ public class AlumniController implements AlumniApi {
             .companyId(r.getCompanyId()).comments(r.getComments()).createdAt(r.getCreatedAt()));
     }
 
+    @Override
+    @PreAuthorize("hasRole('ALUMNI')")
+    public ResponseEntity<ProfileEntry> addAlumniProfileEntry(UUID id, ProfileEntryRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(entries.add(id, request));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ALUMNI')")
+    public ResponseEntity<ProfileEntry> updateAlumniProfileEntry(UUID id, UUID entryId, ProfileEntryRequest request) {
+        return ResponseEntity.ok(entries.update(id, entryId, request));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ALUMNI')")
+    public ResponseEntity<Void> deleteAlumniProfileEntry(UUID id, UUID entryId) {
+        entries.delete(id, entryId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ALUMNI')")
+    public ResponseEntity<ProfileFile> addAlumniProfileFile(UUID id, UUID entryId, MultipartFile file) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(files.attach(id, entryId, file));
+    }
+
+    @Override
+    public ResponseEntity<Resource> getAlumniProfileFile(UUID id, UUID fileId) {
+        return download(files.attachment(id, fileId));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ALUMNI')")
+    public ResponseEntity<Void> deleteAlumniProfileFile(UUID id, UUID fileId) {
+        files.deleteAttachment(id, fileId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Resource> getAlumniPhoto(UUID id) {
+        return download(files.image(id, Kind.PHOTO));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ALUMNI')")
+    public ResponseEntity<Void> uploadAlumniPhoto(UUID id, MultipartFile file) {
+        files.replaceImage(id, Kind.PHOTO, file);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ALUMNI')")
+    public ResponseEntity<Void> deleteAlumniPhoto(UUID id) {
+        files.deleteImage(id, Kind.PHOTO);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<Resource> getAlumniBanner(UUID id) {
+        return download(files.image(id, Kind.BANNER));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ALUMNI')")
+    public ResponseEntity<Void> uploadAlumniBanner(UUID id, MultipartFile file) {
+        files.replaceImage(id, Kind.BANNER, file);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ALUMNI')")
+    public ResponseEntity<Void> deleteAlumniBanner(UUID id) {
+        files.deleteImage(id, Kind.BANNER);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Donnée personnelle : jamais mise en cache, toujours proposée en téléchargement (le front lit le contenu). */
+    private static ResponseEntity<Resource> download(com.uasz.alumni.alumnistudentcompany.model.ProfileFile file) {
+        return ResponseEntity.ok()
+            .contentType(MediaType.parseMediaType(file.getContentType()))
+            .cacheControl(CacheControl.noStore())
+            .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                .filename(file.getFileName(), StandardCharsets.UTF_8).build().toString())
+            .body(new ByteArrayResource(file.getData()));
+    }
+
     private static WorkExperience toDto(Experience e) {
         return new WorkExperience()
             .id(e.getId())
@@ -115,6 +220,9 @@ public class AlumniController implements AlumniApi {
             .startDate(e.getStartDate())
             .endDate(e.getEndDate())
             .isCurrent(e.isCurrent())
-            .description(e.getDescription());
+            .description(e.getDescription())
+            .employmentType(e.getEmploymentType() == null ? null : EmploymentType.fromValue(e.getEmploymentType()))
+            .location(e.getLocation())
+            .skills(List.copyOf(e.getSkills()));
     }
 }

@@ -7,6 +7,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import com.uasz.alumni.alumnistudentcompany.service.ProfileEntryService;
+import com.uasz.alumni.alumnistudentcompany.service.ProfileFileService;
 import com.jayway.jsonpath.JsonPath;
 import com.uasz.alumni.alumnistudentcompany.config.ApiPrefixConfig;
 import com.uasz.alumni.alumnistudentcompany.config.SecurityConfig;
@@ -52,6 +54,8 @@ class AlumniHomeSummaryContractTest {
     static final String URL = "/v1" + PATH;
 
     @Autowired MockMvc mvc;
+    @MockitoBean ProfileEntryService entryService;
+    @MockitoBean ProfileFileService fileService;
     @MockitoBean JwtService jwt;
     @MockitoBean MessagingClient messaging;
     @MockitoBean AlumniProfileService profileService;

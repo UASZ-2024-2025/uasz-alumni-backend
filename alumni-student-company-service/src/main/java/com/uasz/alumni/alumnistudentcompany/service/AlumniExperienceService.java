@@ -24,14 +24,21 @@ public class AlumniExperienceService {
     private final AlumniRepository alumniRepository;
     private final ExperienceRepository experienceRepository;
 
-    public AlumniExperienceService(AlumniRepository alumniRepository, ExperienceRepository experienceRepository) {
+    private final ProfileAccess access;
+
+    public AlumniExperienceService(AlumniRepository alumniRepository, ExperienceRepository experienceRepository,
+                                   ProfileAccess access) {
+        this.access = access;
         this.alumniRepository = alumniRepository;
         this.experienceRepository = experienceRepository;
     }
 
     @Transactional(readOnly = true)
     public List<Experience> listExperiences(UUID id) {
-        return experienceRepository.findByAlumniIdOrderByStartDateDesc(resolveAlumniId(id));
+        Alumni alumni = access.readable(id);
+        return access.showsProfessional(alumni)
+                ? experienceRepository.findByAlumniIdOrderByStartDateDesc(alumni.getId())
+                : List.of();
     }
 
     /**
@@ -49,8 +56,10 @@ public class AlumniExperienceService {
             unmarkOtherCurrent(alumni.getId(), null);
             alumni.updateCurrentJob(request.getCompanyName(), request.getPosition());
         }
-        return experienceRepository.save(new Experience(alumni.getId(), request.getCompanyName(),
-                request.getPosition(), request.getStartDate(), request.getEndDate(), current, request.getDescription()));
+        Experience experience = new Experience(alumni.getId(), request.getCompanyName(),
+                request.getPosition(), request.getStartDate(), request.getEndDate(), current, request.getDescription());
+        detail(experience, request);
+        return experienceRepository.save(experience);
     }
 
     /**
@@ -70,6 +79,7 @@ public class AlumniExperienceService {
         }
         experience.update(request.getCompanyName(), request.getPosition(), request.getStartDate(),
                 request.getEndDate(), current, request.getDescription());
+        detail(experience, request);
         if (current) {
             alumni.updateCurrentJob(request.getCompanyName(), request.getPosition());
         } else if (wasCurrent) {
@@ -87,6 +97,11 @@ public class AlumniExperienceService {
         if (experience.isCurrent()) {
             alumni.updateCurrentJob(null, null);
         }
+    }
+
+    private static void detail(Experience experience, WorkExperienceRequest request) {
+        experience.detail(request.getEmploymentType() == null ? null : request.getEmploymentType().getValue(),
+                ProfileInput.text("location", request.getLocation(), 150), ProfileInput.tags(request.getSkills()));
     }
 
     private Alumni lockOwnedAlumni(UUID id, UUID callerUserId) {

@@ -7,6 +7,10 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.uasz.alumni.alumnistudentcompany.security.CurrentUserProvider;
+import com.uasz.alumni.alumnistudentcompany.service.ProfileAccess;
+import com.uasz.alumni.alumnistudentcompany.service.ProfileEntryService;
+import com.uasz.alumni.alumnistudentcompany.service.ProfileFileService;
 import com.jayway.jsonpath.JsonPath;
 import com.uasz.alumni.alumnistudentcompany.config.ApiPrefixConfig;
 import com.uasz.alumni.alumnistudentcompany.config.SecurityConfig;
@@ -52,13 +56,16 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * Contrôleur et service réels ; seuls les dépôts et le décodage du jeton sont simulés.
  */
 @WebMvcTest(controllers = AlumniController.class, properties = "security.api.prefix=/v1")
-@Import({SecurityConfig.class, ApiPrefixConfig.class, GlobalExceptionHandler.class, AlumniExperienceService.class})
+@Import({SecurityConfig.class, ApiPrefixConfig.class, GlobalExceptionHandler.class, AlumniExperienceService.class,
+        ProfileAccess.class, CurrentUserProvider.class})
 class AlumniExperiencesContractTest {
 
     static final OpenApiContract CONTRACT = OpenApiContract.of("alumni-student-company-service");
     static final String PATH = "/alumni/{id}/experiences";
 
     @Autowired MockMvc mvc;
+    @MockitoBean ProfileEntryService entryService;
+    @MockitoBean ProfileFileService fileService;
     @MockitoBean AlumniRepository alumni;
     @MockitoBean ExperienceRepository experiences;
     @MockitoBean JwtService jwt;

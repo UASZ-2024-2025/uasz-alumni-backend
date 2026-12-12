@@ -1,5 +1,11 @@
 package com.uasz.alumni.alumnistudentcompany.service;
 
+import com.uasz.alumni.alumnistudentcompany.service.ProfileAccess;
+import com.uasz.alumni.alumnistudentcompany.security.CurrentUserProvider;
+import com.uasz.alumni.alumnistudentcompany.security.AuthenticatedUser;
+import com.uasz.alumni.alumnistudentcompany.service.CvFiles;
+import com.uasz.alumni.alumnistudentcompany.repository.ProfileEntryRepository;
+import com.uasz.alumni.alumnistudentcompany.repository.ProfileFileRepository;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
@@ -39,7 +45,10 @@ class AlumniProfileServiceTest {
     @BeforeEach
     void setUp() {
         repository = mock(AlumniRepository.class);
-        service = new AlumniProfileService(repository);
+        CurrentUserProvider currentUser = mock(CurrentUserProvider.class);
+        when(currentUser.require()).thenReturn(new AuthenticatedUser(ownerUserId, "a@uasz.sn", "ALUMNI"));
+        service = new AlumniProfileService(repository, new ProfileAccess(repository, currentUser),
+                mock(ProfileEntryRepository.class), mock(ProfileFileRepository.class), mock(CvFiles.class));
         alumni = new Alumni(ownerUserId);
         when(repository.findById(alumni.getId())).thenReturn(Optional.of(alumni));
         when(repository.save(alumni)).thenReturn(alumni);

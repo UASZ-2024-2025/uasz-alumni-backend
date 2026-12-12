@@ -31,36 +31,36 @@ class AlumniSpecificationsTest {
 
     @Test
     void sansCritereRenvoieTout() {
-        assertThat(noms(AlumniSpecifications.search(null, null, null))).hasSize(3);
+        assertThat(noms(AlumniSpecifications.search(null, null, null, false))).hasSize(3);
     }
 
     @Test
     void filtreParSpecialiteSansTenirCompteDeLaCasse() {
-        assertThat(noms(AlumniSpecifications.search(null, null, " informatique "))).containsExactlyInAnyOrder("Diop", "Ba");
+        assertThat(noms(AlumniSpecifications.search(null, null, " informatique ", false))).containsExactlyInAnyOrder("Diop", "Ba");
     }
 
     @Test
     void combineAnneeEtSpecialite() {
-        assertThat(noms(AlumniSpecifications.search(null, 2022, "Informatique"))).containsExactly("Diop");
+        assertThat(noms(AlumniSpecifications.search(null, 2022, "Informatique", false))).containsExactly("Diop");
     }
 
     @Test
     void rechercheDansLeNomCompletLEntrepriseEtLePoste() {
-        assertThat(noms(AlumniSpecifications.search("awa d", null, null))).containsExactly("Diop");
-        assertThat(noms(AlumniSpecifications.search("sonatel", null, null))).containsExactly("Ba");
-        assertThat(noms(AlumniSpecifications.search("enseignante", null, null))).containsExactly("Sow");
+        assertThat(noms(AlumniSpecifications.search("awa d", null, null, false))).containsExactly("Diop");
+        assertThat(noms(AlumniSpecifications.search("sonatel", null, null, false))).containsExactly("Ba");
+        assertThat(noms(AlumniSpecifications.search("enseignante", null, null, false))).containsExactly("Sow");
     }
 
     @Test
     void lesJokersLikeSontTraitesCommeDuTexte() {
-        assertThat(noms(AlumniSpecifications.search("%", null, null))).containsExactly("Sow");
-        assertThat(noms(AlumniSpecifications.search("_", null, null))).containsExactly("Sow");
-        assertThat(noms(AlumniSpecifications.search("100%_pur", null, null))).containsExactly("Sow");
+        assertThat(noms(AlumniSpecifications.search("%", null, null, false))).containsExactly("Sow");
+        assertThat(noms(AlumniSpecifications.search("_", null, null, false))).containsExactly("Sow");
+        assertThat(noms(AlumniSpecifications.search("100%_pur", null, null, false))).containsExactly("Sow");
     }
 
     @Test
     void aucunResultat() {
-        assertThat(noms(AlumniSpecifications.search("inconnu", null, null))).isEmpty();
+        assertThat(noms(AlumniSpecifications.search("inconnu", null, null, false))).isEmpty();
     }
 
     private List<String> noms(org.springframework.data.jpa.domain.Specification<Alumni> spec) {

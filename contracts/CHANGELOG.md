@@ -1,5 +1,20 @@
 # Journal des modifications des contrats OpenAPI
 
+## 1.42.0 (profil professionnel Alumni, ALUM-323)
+
+Évolution compatible : champs et routes ajoutés, rien de retiré. Un profil masqué répond désormais 404 aux autres.
+
+### alumni-student-company-service
+- **Ajout** dans `AlumniProfile` de `headline`, `industry`, `location`, `about`, `bannerTheme`, `hasPhoto`,
+  `hasBanner`, `profileVisible`, `professionalVisible`, `contactVisible`, `entries` et `cvFile` ; `cvFile` dans
+  `StudentProfile` (rempli seulement si l'appelant peut lire le CV).
+- **Ajout** dans les expériences de `employmentType`, `location` et `skills`.
+- **Ajout** des sections du profil (`/alumni/{id}/entries`), de leurs fichiers joints, de la photo
+  (`/alumni/{id}/photo`) et de la bannière (`/alumni/{id}/banner`).
+
+### Tous les contrats
+- `info.version` passe de 1.41.0 à **1.42.0**.
+
 ## 1.41.0 (offres recommandées à la LinkedIn, ALUM-279)
 
 Évolution compatible : champs ajoutés, aucun retiré.

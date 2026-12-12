@@ -1,4 +1,6 @@
 package com.uasz.alumni.alumnistudentcompany.controller;
+import com.uasz.alumni.alumnistudentcompany.service.ProfileEntryService;
+import com.uasz.alumni.alumnistudentcompany.service.ProfileFileService;
 import com.uasz.alumni.alumnistudentcompany.service.RecommendationService;
 import com.uasz.alumni.alumnistudentcompany.service.AlumniProfileService;
 
@@ -44,6 +46,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class AlumniExperienceControllerTest {
 
     @Autowired MockMvc mvc;
+    @MockitoBean ProfileEntryService entryService;
+    @MockitoBean ProfileFileService fileService;
     @MockitoBean AlumniExperienceService service;
     @MockitoBean JwtService jwtService;
     @MockitoBean AlumniProfileService profileService;

@@ -6,7 +6,7 @@ info:
     des entreprises partenaires et des promotions académiques pour la plateforme Alumni UASZ.
   contact:
     name: Équipe Projet Intégrateur - M2 GL - UASZ
-  version: 1.41.0
+  version: 1.42.0
 servers:
   - url: https://api.alumni-uasz.sn/alumni-student-company-service/v1
     description: Serveur de production
@@ -718,6 +718,366 @@ paths:
       security:
         - bearerAuth: []
 
+  /alumni/{id}/entries:
+    post:
+      tags:
+        - Alumni
+      summary: Ajouter un élément à une section du profil
+      description: |
+        ALUM-323. Réservé au propriétaire du profil. 100 éléments au plus par section.
+      operationId: addAlumniProfileEntry
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileEntryRequest"
+      responses:
+        "201":
+          description: Élément ajouté
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
+  /alumni/{id}/entries/{entryId}:
+    put:
+      tags:
+        - Alumni
+      summary: Modifier un élément du profil
+      description: |
+        Remplace tous les champs de l'élément ; les fichiers joints sont conservés.
+      operationId: updateAlumniProfileEntry
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileEntryRequest"
+      responses:
+        "200":
+          description: Élément modifié
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+    delete:
+      tags:
+        - Alumni
+      summary: Supprimer un élément du profil et ses fichiers
+      operationId: deleteAlumniProfileEntry
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Élément supprimé
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
+  /alumni/{id}/entries/{entryId}/files:
+    post:
+      tags:
+        - Alumni
+      summary: Joindre un fichier à une certification ou à un projet
+      description: |
+        PDF, JPEG ou PNG de 5 Mo au plus, vérifié sur son contenu ; 5 fichiers au plus par élément.
+      operationId: addAlumniProfileFile
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF, JPEG ou PNG, 5 Mo maximum
+      responses:
+        "201":
+          description: Fichier joint
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileFile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
+  /alumni/{id}/files/{fileId}:
+    get:
+      tags:
+        - Alumni
+      summary: Télécharger un fichier joint au profil
+      description: |
+        Mêmes règles de visibilité que les informations professionnelles (404 sinon).
+      operationId: getAlumniProfileFile
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Le fichier
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+    delete:
+      tags:
+        - Alumni
+      summary: Retirer un fichier joint
+      operationId: deleteAlumniProfileFile
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Fichier retiré
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
+  /alumni/{id}/photo:
+    get:
+      tags:
+        - Alumni
+      summary: Lire la photo de profil
+      operationId: getAlumniPhoto
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      responses:
+        "200":
+          description: L'image
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+    put:
+      tags:
+        - Alumni
+      summary: Envoyer ou remplacer la photo de profil
+      description: |
+        Propriétaire uniquement. JPEG ou PNG de 2 Mo au plus, vérifié sur son contenu.
+      operationId: uploadAlumniPhoto
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: JPEG ou PNG, 2 Mo maximum
+      responses:
+        "204":
+          description: Image enregistrée
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+    delete:
+      tags:
+        - Alumni
+      summary: Supprimer la photo de profil
+      operationId: deleteAlumniPhoto
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      responses:
+        "204":
+          description: Image supprimée
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
+  /alumni/{id}/banner:
+    get:
+      tags:
+        - Alumni
+      summary: Lire la bannière du profil
+      operationId: getAlumniBanner
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      responses:
+        "200":
+          description: L'image
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+    put:
+      tags:
+        - Alumni
+      summary: Envoyer ou remplacer la bannière du profil
+      description: |
+        Propriétaire uniquement. JPEG ou PNG de 4 Mo au plus, vérifié sur son contenu.
+      operationId: uploadAlumniBanner
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: JPEG ou PNG, 4 Mo maximum
+      responses:
+        "204":
+          description: Image enregistrée
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+    delete:
+      tags:
+        - Alumni
+      summary: Supprimer la bannière du profil
+      operationId: deleteAlumniBanner
+      parameters:
+        - $ref: "#/components/parameters/EntityId"
+      responses:
+        "204":
+          description: Image supprimée
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+
   /alumni/recommendations:
     post:
       tags:
@@ -1405,6 +1765,8 @@ components:
           type: boolean
           description: Le CV est caché aux autres (« Je suis inséré », ALUM-275).
           default: false
+        cvFile:
+          $ref: "#/components/schemas/CvFile"
 
     StudentProfileUpdateRequest:
       type: object
@@ -1645,6 +2007,38 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/WorkExperience"
+        headline:
+          type: string
+          example: "Développeur Full Stack"
+        industry:
+          type: string
+          example: "Services informatiques"
+        location:
+          type: string
+          example: "Dakar, Sénégal"
+        about:
+          type: string
+        bannerTheme:
+          $ref: "#/components/schemas/BannerTheme"
+        hasPhoto:
+          type: boolean
+        hasBanner:
+          type: boolean
+        profileVisible:
+          type: boolean
+          description: Faux, le profil n'est lu que par son propriétaire et l'administrateur
+        professionalVisible:
+          type: boolean
+          description: Faux, « À propos », expériences et sections sont masqués aux autres
+        contactVisible:
+          type: boolean
+          description: Faux, l'email et le lien LinkedIn sont masqués aux autres
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileEntry"
+        cvFile:
+          $ref: "#/components/schemas/CvFile"
 
     AlumniProfileUpdateRequest:
       type: object
@@ -1658,6 +2052,26 @@ components:
           type: string
         linkedinUrl:
           type: string
+        headline:
+          type: string
+          maxLength: 220
+        industry:
+          type: string
+          maxLength: 100
+        location:
+          type: string
+          maxLength: 150
+        about:
+          type: string
+          maxLength: 2600
+        bannerTheme:
+          $ref: "#/components/schemas/BannerTheme"
+        profileVisible:
+          type: boolean
+        professionalVisible:
+          type: boolean
+        contactVisible:
+          type: boolean
 
     WorkExperience:
       type: object
@@ -1679,6 +2093,14 @@ components:
           type: boolean
         description:
           type: string
+        employmentType:
+          $ref: "#/components/schemas/EmploymentType"
+        location:
+          type: string
+        skills:
+          type: array
+          items:
+            type: string
 
     WorkExperienceRequest:
       type: object
@@ -1701,6 +2123,138 @@ components:
           type: boolean
         description:
           type: string
+        employmentType:
+          $ref: "#/components/schemas/EmploymentType"
+        location:
+          type: string
+        skills:
+          type: array
+          items:
+            type: string
+
+    BannerTheme:
+      type: string
+      enum: [UASZ, EMERAUDE, NUIT, SOLEIL]
+
+    EmploymentType:
+      type: string
+      enum: [CDI, CDD, STAGE, ALTERNANCE, FREELANCE, INTERIM, BENEVOLAT]
+
+    ProfileSection:
+      type: string
+      enum: [EDUCATION, SKILL, CERTIFICATION, PROJECT, LANGUAGE, PUBLICATION, HONOR, ASSOCIATION, INTEREST]
+
+    ProfileFile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+
+    ProfileEntryRequest:
+      type: object
+      required:
+        - section
+        - title
+      properties:
+        section:
+          $ref: "#/components/schemas/ProfileSection"
+        title:
+          type: string
+          maxLength: 200
+        organization:
+          type: string
+          maxLength: 200
+        subtitle:
+          type: string
+          maxLength: 150
+          description: "Domaine d'études, catégorie de compétence, rôle dans le projet ou niveau de langue"
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        description:
+          type: string
+          maxLength: 2000
+        activities:
+          type: string
+          maxLength: 1000
+        url:
+          type: string
+          maxLength: 500
+        repositoryUrl:
+          type: string
+          maxLength: 500
+        credentialId:
+          type: string
+          maxLength: 100
+        featured:
+          type: boolean
+          description: Compétence mise en avant
+        tags:
+          type: array
+          items:
+            type: string
+
+    ProfileEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        section:
+          $ref: "#/components/schemas/ProfileSection"
+        title:
+          type: string
+          maxLength: 200
+        organization:
+          type: string
+          maxLength: 200
+        subtitle:
+          type: string
+          maxLength: 150
+          description: "Domaine d'études, catégorie de compétence, rôle dans le projet ou niveau de langue"
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        description:
+          type: string
+          maxLength: 2000
+        activities:
+          type: string
+          maxLength: 1000
+        url:
+          type: string
+          maxLength: 500
+        repositoryUrl:
+          type: string
+          maxLength: 500
+        credentialId:
+          type: string
+          maxLength: 100
+        featured:
+          type: boolean
+          description: Compétence mise en avant
+        tags:
+          type: array
+          items:
+            type: string
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileFile"
 
     RecommendationRequest:
       type: object
