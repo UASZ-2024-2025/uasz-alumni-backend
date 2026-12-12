@@ -138,7 +138,7 @@ Règles d'affichage :
 - Titre cliquable vers `/offres-emploi/{offerId}` (comme aujourd'hui).
 - Ligne de contexte : entreprise, lieu, mode (Sur site / Hybride / Télétravail), type (Stage / Emploi) ; éléments
   absents omis.
-- « x compétences sur y correspondent à votre profil » si l'offre exige des compétences ; sinon ligne omise.
+- « x compétences sur y correspondent à votre profil » si au moins une compétence exigée correspond ; sinon ligne omise.
 - Ligne intérêts seulement si `matchingInterests` n'est pas vide ; ligne disponibilité seulement si
   `availabilityMatch`.
 - Badge « Nouvelle » (ton or) si publiée il y a 7 jours ou moins ; « Clôture dans N jours » si la date limite est à
