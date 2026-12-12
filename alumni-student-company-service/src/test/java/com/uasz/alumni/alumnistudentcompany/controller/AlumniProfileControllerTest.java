@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.uasz.alumni.alumnistudentcompany.service.ProfileEntryService;
+import com.uasz.alumni.alumnistudentcompany.service.ProfileFileService;
 import com.uasz.alumni.alumnistudentcompany.config.ApiPrefixConfig;
 import com.uasz.alumni.alumnistudentcompany.config.SecurityConfig;
 import com.uasz.alumni.alumnistudentcompany.exceptions.ApiException;
@@ -47,6 +49,8 @@ class AlumniProfileControllerTest {
     @Autowired MockMvc mvc;
 
     // On mocke les deux services car ils sont injectés dans le contrôleur
+    @MockitoBean ProfileEntryService entryService;
+    @MockitoBean ProfileFileService fileService;
     @MockitoBean AlumniProfileService profileService;
     @MockitoBean RecommendationService recommendationService;
     @MockitoBean AlumniExperienceService experienceService;

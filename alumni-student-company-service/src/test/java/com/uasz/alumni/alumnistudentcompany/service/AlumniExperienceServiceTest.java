@@ -1,5 +1,8 @@
 package com.uasz.alumni.alumnistudentcompany.service;
 
+import com.uasz.alumni.alumnistudentcompany.service.ProfileAccess;
+import com.uasz.alumni.alumnistudentcompany.security.CurrentUserProvider;
+import com.uasz.alumni.alumnistudentcompany.security.AuthenticatedUser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -31,7 +34,9 @@ class AlumniExperienceServiceTest {
 
     private final AlumniRepository alumniRepository = mock(AlumniRepository.class);
     private final ExperienceRepository experienceRepository = mock(ExperienceRepository.class);
-    private final AlumniExperienceService service = new AlumniExperienceService(alumniRepository, experienceRepository);
+    private final CurrentUserProvider currentUser = mock(CurrentUserProvider.class);
+    private final AlumniExperienceService service = new AlumniExperienceService(alumniRepository, experienceRepository,
+            new ProfileAccess(alumniRepository, currentUser));
 
     private final UUID owner = UUID.randomUUID();
     private Alumni alumni;
@@ -39,6 +44,8 @@ class AlumniExperienceServiceTest {
     @BeforeEach
     void setUp() {
         alumni = new Alumni(owner);
+        when(currentUser.require()).thenReturn(new AuthenticatedUser(owner, "a@uasz.sn", "ALUMNI"));
+        when(alumniRepository.findById(alumni.getId())).thenReturn(Optional.of(alumni));
         when(alumniRepository.findByIdForUpdate(alumni.getId())).thenReturn(Optional.of(alumni));
         when(alumniRepository.existsById(alumni.getId())).thenReturn(true);
         when(experienceRepository.save(any(Experience.class))).thenAnswer(i -> i.getArgument(0));

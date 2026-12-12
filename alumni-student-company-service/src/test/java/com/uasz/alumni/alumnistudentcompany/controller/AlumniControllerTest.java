@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.uasz.alumni.alumnistudentcompany.service.ProfileEntryService;
+import com.uasz.alumni.alumnistudentcompany.service.ProfileFileService;
 import com.uasz.alumni.alumnistudentcompany.config.ApiPrefixConfig;
 import com.uasz.alumni.alumnistudentcompany.config.SecurityConfig;
 import com.uasz.alumni.alumnistudentcompany.exceptions.GlobalExceptionHandler;
@@ -39,6 +41,8 @@ class AlumniControllerTest {
     private static final String URL = "/v1/alumni/recommendations";
 
     @Autowired MockMvc mvc;
+    @MockitoBean ProfileEntryService entryService;
+    @MockitoBean ProfileFileService fileService;
     @MockitoBean RecommendationService service;
     @MockitoBean AlumniExperienceService experiences;
     @MockitoBean AlumniProfileService profiles;

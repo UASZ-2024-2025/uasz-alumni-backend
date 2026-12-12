@@ -42,8 +42,11 @@ public class StudentProfileService {
     private final StudentReadAccess readAccess;
     private final CvHolders holders;
 
+    private final CvFiles cvFiles;
+
     public StudentProfileService(StudentProfileRepository repository, CurrentUserProvider currentUserProvider,
-                                 StudentReadAccess readAccess, CvHolders holders) {
+                                 StudentReadAccess readAccess, CvHolders holders, CvFiles cvFiles) {
+        this.cvFiles = cvFiles;
         this.repository = repository;
         this.currentUserProvider = currentUserProvider;
         this.readAccess = readAccess;
@@ -76,8 +79,10 @@ public class StudentProfileService {
 
     @Transactional(readOnly = true)
     public StudentProfile getById(UUID id) {
-        readAccess.requireDirectoryReader(currentUserProvider.require());
-        return toDto(find(id));
+        AuthenticatedUser user = currentUserProvider.require();
+        readAccess.requireDirectoryReader(user);
+        StudentProfileEntity student = find(id);
+        return toDto(student).cvFile(cvFiles.readableBy(student.getUserId(), user));
     }
 
     /**

@@ -1,5 +1,12 @@
 package com.uasz.alumni.alumnistudentcompany.model;
 
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import java.util.ArrayList;
+import java.util.List;
+import org.hibernate.annotations.BatchSize;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -35,6 +42,18 @@ public class Experience {
 
     private String description;
 
+    @Column(length = 20)
+    private String employmentType;
+
+    @Column(length = 150)
+    private String location;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "work_experience_skills", joinColumns = @JoinColumn(name = "experience_id"))
+    @Column(name = "skill", nullable = false, length = 60)
+    @BatchSize(size = 100)
+    private List<String> skills = new ArrayList<>();
+
     @Column(nullable = false)
     private OffsetDateTime createdAt;
 
@@ -64,6 +83,18 @@ public class Experience {
         this.current = current;
         this.description = description;
     }
+
+    /** Contrat, lieu et compétences développées (ALUM-323). */
+    public void detail(String employmentType, String location, List<String> skills) {
+        this.employmentType = employmentType;
+        this.location = location;
+        this.skills.clear();
+        this.skills.addAll(skills);
+    }
+
+    public String getEmploymentType() { return employmentType; }
+    public String getLocation() { return location; }
+    public List<String> getSkills() { return skills; }
 
     /** Retire le statut courant lorsqu'une nouvelle expérience courante est ajoutée. */
     public void unmarkCurrent() {
