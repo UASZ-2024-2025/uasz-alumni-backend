@@ -29,7 +29,7 @@ public class CvFiles {
         if (readAccess.cvAccess(ownerUserId, hidden, caller) != StudentReadAccess.CvAccess.ALLOWED) {
             return null;
         }
-        return files.findFirstByOwnerUserIdOrderByCreatedAtDesc(ownerUserId)
+        return files.findFirstByOwnerUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(ownerUserId)
                 .map(f -> new CvFile().id(f.getId()).fileName(f.getFileName()).sizeBytes(f.getSizeBytes())
                         .createdAt(f.getCreatedAt() == null ? null : f.getCreatedAt().atOffset(ZoneOffset.UTC)))
                 .orElse(null);

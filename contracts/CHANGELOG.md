@@ -1,5 +1,16 @@
 # Journal des modifications des contrats OpenAPI
 
+## 1.43.0 (retrait du CV importé, ALUM-323)
+
+Évolution compatible : une route ajoutée.
+
+### alumni-student-company-service
+- **Ajout** de `DELETE /cv-files/mine` (`deleteMyCvFile`) : le CV importé n'est plus proposé ; les candidatures
+  déjà envoyées le gardent.
+
+### Tous les contrats
+- `info.version` passe de 1.42.0 à **1.43.0**.
+
 ## 1.42.0 (profil professionnel Alumni, ALUM-323)
 
 Évolution compatible : champs et routes ajoutés, rien de retiré. Un profil masqué répond désormais 404 aux autres.

@@ -40,6 +40,10 @@ public class CvFileEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Retiré par son auteur : plus proposé, mais lisible par les candidatures qui l'ont joint. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     protected CvFileEntity() {
         // requis par JPA
     }
@@ -57,6 +61,7 @@ public class CvFileEntity {
     }
 
     public UUID getId() { return id; }
+    public boolean isDeleted() { return deletedAt != null; }
     public UUID getOwnerUserId() { return ownerUserId; }
     public String getFileName() { return fileName; }
     public long getSizeBytes() { return sizeBytes; }

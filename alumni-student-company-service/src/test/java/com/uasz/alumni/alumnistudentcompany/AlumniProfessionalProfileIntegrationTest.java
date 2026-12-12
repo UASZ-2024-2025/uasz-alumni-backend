@@ -153,6 +153,23 @@ class AlumniProfessionalProfileIntegrationTest {
         mvc.perform(get(url).with(owner)).andExpect(jsonPath("$.cvFile.id").value(cv));
     }
 
+    @Test
+    void aRemovedCvIsNoLongerProposedButStaysReadableByItsId() throws Exception {
+        upload(HttpMethod.POST, "/v1/cv-files", PDF, owner).andExpect(status().isCreated());
+        String cv = id(upload(HttpMethod.POST, "/v1/cv-files", PDF, owner).andExpect(status().isCreated()));
+
+        mvc.perform(delete("/v1/cv-files/mine").with(owner)).andExpect(status().isNoContent());
+
+        mvc.perform(get("/v1/cv-files/mine").with(owner)).andExpect(status().isNotFound());
+        mvc.perform(get(url).with(visitor)).andExpect(jsonPath("$.cvFile").doesNotExist());
+        // jointe à une candidature, la copie reste lisible
+        mvc.perform(get("/v1/cv-files/" + cv).with(admin)).andExpect(status().isOk());
+        mvc.perform(get("/v1/cv-files/" + cv).with(owner)).andExpect(status().isOk());
+        mvc.perform(get("/v1/cv-files/" + cv).with(visitor)).andExpect(status().isNotFound());
+        mvc.perform(get("/v1/cv-files/" + cv).with(as(UUID.randomUUID(), "ENSEIGNANT")))
+                .andExpect(status().isNotFound());
+    }
+
     private ResultActions json(HttpMethod method, String path, RequestPostProcessor user, String body) throws Exception {
         return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(method, path)
                 .with(user).contentType(MediaType.APPLICATION_JSON).content(body));
