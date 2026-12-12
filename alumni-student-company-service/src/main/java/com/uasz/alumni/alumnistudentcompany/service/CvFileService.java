@@ -83,7 +83,13 @@ public class CvFileService {
                 new ApiException(HttpStatus.NOT_FOUND, "CV_FILE_NOT_FOUND", "CV importé introuvable : " + id));
         boolean hidden = students.findByUserId(file.getOwnerUserId())
                 .map(StudentProfileEntity::isCvHidden).orElse(false);
-        readAccess.require(readAccess.cvAccess(file.getOwnerUserId(), hidden, currentUserProvider.require()));
+        AuthenticatedUser user = currentUserProvider.require();
+        readAccess.require(readAccess.cvAccess(file.getOwnerUserId(), hidden, user));
+        // retiré : il ne reste lisible que par son auteur, l'administration et les entreprises (candidatures reçues)
+        if (file.isDeleted() && !user.id().equals(file.getOwnerUserId())
+                && !StudentReadAccess.ADMIN.equals(user.role()) && !"ENTREPRISE".equals(user.role())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "CV_FILE_NOT_FOUND", "CV importé introuvable : " + id);
+        }
         return file;
     }
 

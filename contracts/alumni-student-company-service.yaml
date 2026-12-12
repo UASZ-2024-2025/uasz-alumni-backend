@@ -476,7 +476,8 @@ paths:
       summary: Retirer son CV importé
       description: |
         Retire tous les CV importés par l'appelant : ils ne sont plus proposés sur sa fiche ni à la candidature.
-        Les candidatures déjà envoyées gardent le fichier joint. Sans CV importé, répond aussi 204.
+        Les candidatures déjà envoyées gardent le fichier joint : un CV retiré reste téléchargeable par son auteur,
+        l'administrateur et les entreprises, et répond 404 aux autres. Sans CV importé, répond aussi 204.
       operationId: deleteMyCvFile
       responses:
         "204":

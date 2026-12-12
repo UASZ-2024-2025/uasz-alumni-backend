@@ -61,6 +61,7 @@ public class CvFileEntity {
     }
 
     public UUID getId() { return id; }
+    public boolean isDeleted() { return deletedAt != null; }
     public UUID getOwnerUserId() { return ownerUserId; }
     public String getFileName() { return fileName; }
     public long getSizeBytes() { return sizeBytes; }
